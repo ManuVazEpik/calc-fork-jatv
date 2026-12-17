@@ -1,5 +1,7 @@
 @echo off
 chcp 65001 >nul
+REM Trabajar siempre desde la carpeta del .bat (suite-notarial), aunque se ejecute desde otro lugar
+cd /d "%~dp0"
 title Compilador - Suite Notarial 116
 echo ============================================================
 echo   COMPILANDO SUITE NOTARIAL 116 (Cotizador + Ordenes)

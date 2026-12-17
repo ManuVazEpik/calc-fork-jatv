@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Salidas de PyInstaller
+build/
+dist/
+
+# Configuración local que genera cada programa (rutas de cada PC)
+config_ruta.txt
+OT_config.txt
