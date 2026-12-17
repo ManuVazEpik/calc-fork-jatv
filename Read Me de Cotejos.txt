@@ -1,0 +1,85 @@
+========================================================================
+           MANUAL DE USO Y MANTENIMIENTO - COTIZADOR NOTARIAL
+========================================================================
+
+DESCRIPCIÓN:
+Este programa automatiza el cálculo de costos para "Cotejos" "Reexpediciones" y "Expedición de Copias",
+generando automáticamente un archivo PDF con la cotización desglosada, calculando
+IVA, retenciones (si aplica) y totales.
+
+ARCHIVOS DEL SISTEMA:
+1. CotizadorNotarial.exe  -> El programa que debe ejecutar (doble clic).
+2. cotizador_notarial.py  -> El código fuente (solo necesario para actualizaciones).
+3. config_ruta.txt        -> Archivo automático que guarda la ubicación de las carpetas.
+
+========================================================================
+INSTRUCCIONES DE USO DIARIO
+========================================================================
+
+1. EJECUCIÓN:
+   Haga doble clic en "CotizadorNotarial.exe". Se abrirá una ventana negra (consola).
+
+2. CARPETA DE GUARDADO:
+   - La primera vez que lo use, le preguntará dónde guardar los archivos.
+   - Se recomienda presionar [Enter] para crear una carpeta "Cotizaciones" en el Escritorio.
+   - El programa creará automáticamente subcarpetas por mes (ej. "Marzo 2026").
+
+3. GENERACIÓN DE COTIZACIÓN:
+   - Responda si la factura es para Persona Moral (S/N).
+   - Indique cuántos documentos distintos va a cotizar.
+   - Para cada documento, elija:
+     [1] Cotejo (Cálculo por foja + digitalización).
+     [2] Expedición (Cálculo por rango de fojas + testimonios).
+   - El programa mostrará los subtotales en pantalla.
+
+4. RESULTADO FINAL:
+   - Al terminar, el programa generará un PDF en la carpeta del mes correspondiente.
+   - La ruta del archivo aparecerá en la pantalla.
+
+========================================================================
+SOLUCIÓN DE PROBLEMAS FRECUENTES
+========================================================================
+
+ERROR: "PermissionError" o "No se pudo guardar el PDF"
+CAUSA: Tiene abierto el archivo PDF de una cotización anterior con el mismo nombre.
+SOLUCIÓN: Cierre el archivo PDF y vuelva a intentar generar la cotización.
+
+ERROR: El programa se cierra inmediatamente al abrirlo.
+CAUSA: Posible error de configuración de ruta.
+SOLUCIÓN: Borre el archivo "config_ruta.txt" que está junto al .exe y vuelva a abrirlo.
+
+CAMBIO DE CARPETA DE GUARDADO:
+Si desea cambiar la carpeta donde se guardan los PDFs:
+1. Cierre el programa.
+2. Elimine el archivo "config_ruta.txt".
+3. Al abrir el programa de nuevo, le pedirá la nueva ruta.
+
+========================================================================
+MANTENIMIENTO ANUAL (ACTUALIZACIÓN DE PRECIOS)
+========================================================================
+IMPORTANTE: Como los precios cambian cada año, es necesario actualizar el código
+y volver a crear el archivo ejecutable (.exe).
+
+PASO 1: EDITAR LOS PRECIOS
+1. Haga clic derecho sobre el archivo "cotizador_notarial.py" y elija "Edit with IDLE" o abrir con Bloc de Notas.
+2. Busque la sección al inicio llamada "=== CONFIGURACIÓN Y CONSTANTES ===".
+3. Modifique los valores numéricos según el nuevo arancel (ej. TARIFA_COTEJO_BASE).
+4. Guarde el archivo (File > Save).
+
+PASO 2: RE-CREAR EL EJECUTABLE (.EXE)
+1. Abra la terminal (Símbolo del sistema) en la carpeta donde está el archivo .py.
+2. Ejecute el siguiente comando exacto:
+
+   pyinstaller --onefile --console --clean cotizador_notarial.py
+
+3. Espere a que termine el proceso.
+4. Entre a la carpeta nueva llamada "dist".
+5. Ahí encontrará el nuevo "cotizador_notarial.exe" actualizado.
+6. Mueva este nuevo archivo a su ubicación original y borre las carpetas temporales ("build", "dist").
+
+========================================================================
+SOPORTE TÉCNICO
+========================================================================
+Desarrollado para uso interno de la Notaría 116 CDMX.
+Última actualización: Febrero 2026.
+Creador, diseñador e Implementador: Jaime Alberto Tovar Villegas

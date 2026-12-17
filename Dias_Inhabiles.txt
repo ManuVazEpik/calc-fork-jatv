@@ -1,0 +1,4 @@
+### DIAS INHABILES EXTRA Y VACACIONES DE LA NOTARIA ###
+# El programa ya calcula automaticamente los festivos oficiales de la Ley Federal del Trabajo.
+# Usa este archivo SOLAMENTE para anadir vacaciones internas, puentes o dias de cierre inesperado.
+# REGLA: Escribe UNA FECHA POR RENGLON en formato DD/MM/AAAA

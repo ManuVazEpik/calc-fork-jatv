@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotizador Notarial CDMX v7.6</title>
+    <style>
+        :root { --primary: #1976D2; --secondary: #2c3e50; --bg: #f4f7f6; --card-bg: #ffffff; --border: #dee2e6; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: #333; line-height: 1.6; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid var(--border); padding-bottom: 15px;}
+        .header h2 { margin: 0; color: var(--primary); font-size: 26px;}
+        
+        .card { background: var(--card-bg); border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); padding: 25px; margin-bottom: 20px; border: 1px solid var(--border); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-top: 20px;}
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--secondary); font-size: 14px;}
+        input[type="number"], input[type="text"], input[type="file"] { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; font-size: 15px; }
+        input[type="number"]:focus, input[type="text"]:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 5px rgba(25, 118, 210, 0.3);}
+
+        .toggle-box { background: #e9ecef; padding: 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #ced4da;}
+        .toggle-box label { display: inline-flex; align-items: center; cursor: pointer; font-weight: bold; margin-right: 25px; color: #333; font-size: 15px;}
+        .toggle-box input[type="checkbox"] { transform: scale(1.4); margin-right: 10px; cursor: pointer;}
+        
+        #banco_fields { display: none; background: #e3f2fd; padding: 15px; border-radius: 6px; border: 1px solid #90caf9; margin-bottom: 15px;}
+
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab { flex: 1; padding: 12px; text-align: center; font-weight: bold; font-size: 15px; border: 2px solid var(--border); border-radius: 6px; background: #fff; color: var(--secondary); cursor: pointer; }
+        .tab.activa { background: var(--primary); border-color: var(--primary); color: white; }
+        
+        .btn { display: inline-block; font-weight: bold; text-align: center; padding: 12px 20px; font-size: 15px; border-radius: 4px; transition: all 0.2s; cursor: pointer; border: none; color: white;}
+        .btn-add { background-color: var(--secondary); } .btn-add:hover { background-color: #1e2b3c; }
+        .btn-csv { background-color: #17a2b8; } .btn-csv:hover { background-color: #138496; }
+        .btn-calc { background-color: #28a745; font-size: 16px; } .btn-calc:hover { background-color: #218838; }
+        .btn-print { background-color: #dc3545; width: 100%; margin-top: 15px; font-size: 16px;} .btn-print:hover { background-color: #c82333; }
+        
+        /* DISEÑO PDF REPORTLAB */
+        .report { background: #fff; padding: 30px; margin-bottom: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-radius: 4px; border-top: 6px solid var(--primary);}
+        .r-header { text-align: left; color: #777; font-size: 12px; margin-bottom: 25px; }
+        .r-title { text-align: center; color: var(--primary); font-size: 20px; font-weight: bold; margin-bottom: 25px; }
+        .r-section { font-size: 15px; color: var(--primary); font-weight: bold; margin: 20px 0 10px 0; }
+        .r-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px;}
+        .r-table th { background: var(--primary); color: white; padding: 8px; text-align: left; }
+        .r-table td { padding: 8px; border-bottom: 1px solid #e2e8f0; }
+        .r-table .total-row { background: #E3F2FD; font-weight: bold; }
+        .text-right { text-align: right; }
+        .r-firma { text-align: left; color: #555; font-size: 12px; margin-top: 50px; }
+        
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .report { box-shadow: none; border: none; page-break-after: always; padding: 0; margin: 0; }
+            .r-table th { background-color: #1976D2 !important; color: white !important; -webkit-print-color-adjust: exact; }
+            .r-table .total-row { background-color: #E3F2FD !important; -webkit-print-color-adjust: exact; }
+            .r-table .gran-total { background-color: #1976D2 !important; color: white !important; -webkit-print-color-adjust: exact; }
+            .banco-header { background-color: #f4f7f6 !important; -webkit-print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header no-print">
+        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v7.6</h2>
+        <p>Compraventa y Adjudicación en un solo motor: la pestaña activa fija las reglas de condonación y avalúo de cada operación que se agrega a la cola.</p>
+    </div>
+
+    <div class="card no-print">
+        <div class="tabs">
+            <div class="tab activa" data-perfil="compraventa" onclick="cambiarPerfil('compraventa')">🏠 Compraventa</div>
+            <div class="tab" data-perfil="adjudicacion" onclick="cambiarPerfil('adjudicacion')">📜 Adjudicación</div>
+        </div>
+        <div class="grid-2">
+            <div class="form-group"><label>Inmueble / Proyecto:</label><input type="text" id="inm_input" value="Nombre del Inmueble"></div>
+            <div class="form-group"><label>Destinatario / Título:</label><input type="text" id="dest_input" value="Nombre del Cliente"></div>
+            <div class="form-group"><label>Tipo de Operación:</label><input type="text" id="tipo_input" value="Compraventa, Donacion, Credito, etc."></div>
+            <div class="form-group"><label style="visibility: hidden;">-</label><p style="margin:0; color:#6c757d; font-size: 13px; padding-top: 10px;"><i>(Personalización del PDF)</i></p></div>
+        </div>
+        <hr style="border:0; border-top: 1px solid #dee2e6; margin: 20px 0;">
+
+        <div class="grid-2">
+            <div class="form-group"><label>Valor de Operación ($):</label><input type="number" id="op_input" value="5000000" min="0" step="0.01"></div>
+            <div class="form-group"><label>Valor Catastral ($):</label><input type="number" id="cad_input" value="1235784.25" min="0" step="0.01"></div>
+        </div>
+
+        <div class="toggle-box">
+            <label><input type="checkbox" id="jornada_chk" checked> ⚖️ Calcular con Jornada Notarial</label>
+            <label><input type="checkbox" id="banco_chk" onchange="toggleBanco()" checked> 🏦 Modo Banco</label>
+            <label><input type="checkbox" id="gdc_chk"> 📐 Avalúo GDC (2 al millar)</label>
+        </div>
+
+        <div id="banco_fields" style="display: block;">
+            <div class="grid-2">
+                <div class="form-group" style="margin: 0;"><label>Importe del Crédito Bancario ($):</label><input type="number" id="cred_input" value="3000000" min="0" step="0.01"></div>
+                <div class="form-group" style="margin: 0; display:flex; align-items:center;">
+                    <label style="margin-top: 25px; margin-bottom: 0; cursor: pointer; display: flex; align-items: center;"><input type="checkbox" id="avaluo_banco_chk" style="width: 20px; height: 20px; margin-right: 10px;"> Calcular Avalúo en Banco</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-3">
+            <button class="btn btn-add" onclick="on_add()">➕ Agregar Cálculo</button>
+            <div style="position: relative;">
+                <input type="file" id="csv_file" accept=".csv" style="display: none;" onchange="subir_y_procesar_csv(event)">
+                <button class="btn btn-csv" style="width: 100%;" onclick="document.getElementById('csv_file').click()">📁 Subir desde Excel</button>
+            </div>
+            <button class="btn btn-calc" onclick="on_calc()">🚀 Generar Reportes (<span id="queue_count">0</span>)</button>
+        </div>
+        
+        <button class="btn btn-print" id="btn_imprimir" style="display: none;" onclick="imprimirConFirma()">🖨️ Imprimir PDF </button>
+        
+        <button class="btn" style="background:#6c757d; width: 100%; margin-top: 15px;" onclick="clear_queue()">🧹 Limpiar Memoria</button>
+    </div>
+
+    <div id="salida"></div>
+</div>
+
+<script>
+    // =====================================================================
+    // 0. PERFILES — ÚNICA sección que distingue Compraventa de Adjudicación.
+    //    La pestaña activa de la interfaz elige el perfil; cada operación guarda
+    //    su perfil al entrar a la cola, así que pueden mezclarse en una corrida.
+    //    Para actualizar cifras año con año, edita SOLO este bloque (ver README).
+    // =====================================================================
+    // TABLA_COND: tramos de reducción por VALOR CATASTRAL: [desde, hasta, % de reducción (0.60 = 60%)].
+    //   La reducción se aplica al ISAI y a los Derechos del RPP cuando la Jornada está marcada.
+    // TOPE_SIN_AVALUO: con la Jornada marcada NO se pide avalúo hasta este catastral; se pide desde el centavo siguiente.
+    // TOPE_CONDONACION (hasta qué catastral aplica la condonación) se toma del último tramo: no editar a mano.
+    const PERFILES = {
+        compraventa: {
+            tipoDefault: 'Compraventa, Donacion, Credito, etc.',
+            TABLA_COND: [[0.01, 465580.00, 0.60], [465580.01, 931158.00, 0.40], [931158.01, 1396737.00, 0.30], [1396737.01, 1706311.00, 0.20]],
+            TOPE_SIN_AVALUO: 1396737.00
+        },
+        adjudicacion: {
+            tipoDefault: 'Adjudicación',
+            TABLA_COND: [[0.01, 2417272.00, 0.80], [2417272.01, 2843849.00, 0.40]],
+            TOPE_SIN_AVALUO: 2843849.00
+        }
+    };
+    for (const p of Object.values(PERFILES)) p.TOPE_CONDONACION = p.TABLA_COND[p.TABLA_COND.length - 1][1];
+    let perfilActivo = 'compraventa';
+
+    // =========================
+    // 1. Tablas Arancelarias
+    // =========================
+    const TABLA_ISAI = [[0.12, 123988.81, 327.29, 0.01446], [123988.82, 198382.03, 2120.18, 0.03083], [198382.04, 297572.76, 4413.73, 0.04028], [297572.77, 595145.67, 8409.14, 0.04699], [595145.68, 1487864.15, 22392.10, 0.05219], [1487864.16, 2975728.34, 68983.09, 0.05702], [2975728.35, 5732476.11, 153821.12, 0.06185], [5732476.12, 14928323.92, 324325.98, 0.06425], [14928323.93, 27529938.63, 915159.21, 0.06495], [27529938.64, 55059877.21, 1733634.09, 0.06546], [55059877.22, Infinity, 3535743.88, 0.09018]];
+    const TABLA_DER = [[0.01, 848550.00, 2505.00], [848550.01, 1018260.00, 7515.00], [1018260.01, 1187970.00, 12525.00], [1187970.01, 1357680.00, 17535.00], [1357680.01, Infinity, 25098.00]];
+    const TABLA_CRED = [{inf: 0.001, sup: 150000.00, cop: 3500, ccr: 3000, f: 0.0075}, {inf: 150000.01, sup: 300000.00, cop: 4000, ccr: 3500, f: 0.00675}, {inf: 300000.01, sup: 600000.00, cop: 4500, ccr: 4000, f: 0.00605}, {inf: 600000.01, sup: 1200000.00, cop: 5000, ccr: 4500, f: 0.0054}, {inf: 1200000.01, sup: 2400000.00, cop: 5500, ccr: 5000, f: 0.0048}, {inf: 2400000.01, sup: 4800000.00, cop: 6000, ccr: 5500, f: 0.00425}, {inf: 4800000.01, sup: 9600000.00, cop: 6500, ccr: 6000, f: 0.00375}, {inf: 9600000.01, sup: Infinity, cop: 42500, ccr: 42000, f: 0.0033}];
+    const TABLA_HON = [[0.01, 235733.00, 6869.00, 0.00000], [235733.01, 471465.00, 9521.00, 0.01125], [471465.01, 942934.00, 14118.00, 0.00975], [942934.01, 1885867.00, 21897.00, 0.00825], [1885867.01, 3771739.00, 34627.00, 0.00675], [3771739.01, 7543478.00, 56427.00, 0.00578], [7543478.01, 15086962.00, 88110.00, 0.00420], [15086962.01, Infinity, 88110.00, 0.00327]];
+
+    let calculos = [];
+
+    // =========================
+    // 2. Funciones Lógicas
+    // =========================
+    function toggleBanco() { document.getElementById('banco_fields').style.display = document.getElementById('banco_chk').checked ? 'block' : 'none'; }
+    function cambiarPerfil(id) {
+        let anterior = PERFILES[perfilActivo];
+        perfilActivo = id;
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('activa', t.dataset.perfil === id));
+        // El Tipo de Operación solo se sustituye si el usuario no lo había personalizado
+        let tipo = document.getElementById('tipo_input');
+        if (tipo.value.trim() === '' || tipo.value === anterior.tipoDefault) tipo.value = PERFILES[id].tipoDefault;
+    }
+    function r2(num) { return Math.round((num + Number.EPSILON) * 100) / 100; }
+    function mx(n) { return "$" + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    
+    function numToLetras(t) {
+        function n2l(n) {
+            if(n===0)return"CERO"; let u=["","UN","DOS","TRES","CUATRO","CINCO","SEIS","SIETE","OCHO","NUEVE","DIEZ","ONCE","DOCE","TRECE","CATORCE","QUINCE","DIECISEIS","DIECISIETE","DIECIOCHO","DIECINUEVE"], d=["","","VEINTE","TREINTA","CUARENTA","CINCUENTA","SESENTA","SETENTA","OCHENTA","NOVENTA"], c=["","CIENTO","DOSCIENTOS","TRESCIENTOS","CUATROCIENTOS","QUINIENTOS","SEISCIENTOS","SETECIENTOS","OCHOCIENTOS","NOVECIENTOS"];
+            if(n<20)return u[n]; if(n<100){let x=Math.floor(n/10),y=n%10;if(x===2&&y>0)return"VEINTI"+u[y];return d[x]+(y>0?" Y "+u[y]:"");}
+            if(n<1000){let x=Math.floor(n/100),y=n%100;if(x===1)return y===0?"CIEN":"CIENTO "+n2l(y);return c[x]+(y>0?" "+n2l(y):"");}
+            if(n<1000000){let x=Math.floor(n/1000),y=n%1000;let m=x===1?"MIL":n2l(x)+" MIL";return m+(y>0?" "+n2l(y):"");}
+            if(n<1000000000000){let x=Math.floor(n/1000000),y=n%1000000;let m=x===1?"UN MILLÓN":n2l(x)+" MILLONES";return m+(y>0?" "+n2l(y):"");} return "MUY GRANDE";
+        }
+        let p=Math.floor(t), ct=Math.round((t-p)*100), pt=p>0?n2l(p):"CERO", c_txt=ct>0?n2l(ct):"CERO";
+        if(p===0&&ct===0)return"CERO PESOS, CERO CENTAVOS MONEDA NACIONAL"; if(p===0)return`${c_txt} ${ct===1?"CENTAVO":"CENTAVOS"} MONEDA NACIONAL`; if(ct===0)return`${pt} ${p===1?"PESO":"PESOS"} MONEDA NACIONAL`;
+        return `${pt} ${p===1?"PESO":"PESOS"}, ${c_txt} ${ct===1?"CENTAVO":"CENTAVOS"} MONEDA NACIONAL`;
+    }
+
+    // =========================
+    // 3. MOTOR TRIBUTARIO
+    // =========================
+    function calcular(c) {
+        const P = PERFILES[c.perfil];   // reglas de condonación y avalúo de la pestaña con la que se agregó la operación
+        let max_base = Math.max(c.op, c.cad);
+        
+        let pct_desc = 0;
+        let aplica_jornada = false;
+        
+        if (c.jor && c.cad >= 0.01 && c.cad <= P.TOPE_CONDONACION) {
+            for (let r of P.TABLA_COND) {
+                if (c.cad >= r[0] && c.cad <= r[1]) { 
+                    pct_desc = r[2]; 
+                    aplica_jornada = true;
+                    break; 
+                }
+            }
+        }
+
+        let base_impuestos = aplica_jornada ? c.cad : max_base;
+
+        let isai_b = 0;
+        for (let r of TABLA_ISAI) {
+            if (base_impuestos >= r[0] && base_impuestos <= r[1]) { 
+                isai_b = r[2] + (base_impuestos - r[0]) * r[3]; 
+                break; 
+            }
+        }
+        let isai = r2(isai_b * (1 - pct_desc));
+
+        let der_b = 0;
+        for (let r of TABLA_DER) {
+            if (base_impuestos >= r[0] && base_impuestos <= r[1]) { 
+                der_b = r[2]; 
+                break; 
+            }
+        }
+        let derechos = r2(der_b * (1 - pct_desc));
+        if (c.ban) derechos = r2(derechos * 2);
+
+        let avaluo = 0;
+        // Sin jornada: avalúo siempre se calcula
+        // Con jornada: solo si el catastral rebasa el TOPE_SIN_AVALUO del perfil
+        let requiere_avaluo = !c.jor || (c.jor && c.cad > P.TOPE_SIN_AVALUO);
+        if (requiere_avaluo && (!c.ban || (c.ban && c.av_b))) {
+            // Avalúo GDC: 2 al millar en lugar de 3; el resto del cálculo no cambia
+            let millar = c.gdc ? 2.00 : 3.00;
+            let app = (max_base * millar) / 1000;
+            avaluo = r2(app + (app * 0.16) + 2125.00);
+        }
+
+        let hon_b = 0;
+        let extras_banco = 0;
+
+        if (c.ban) {
+            let hop = 0, hcr = 0;
+            for (let r of TABLA_CRED) if (c.op >= r.inf && c.op <= r.sup) { hop = Math.min((r.cop + c.op * r.f) * 1.35, 105000); break; }
+            for (let r of TABLA_CRED) if (c.cred >= r.inf && c.cred <= r.sup) { hcr = (r.ccr + c.cred * r.f) * 1.35; break; }
+            hon_b = r2(hop + hcr);
+            extras_banco = 2840.00 + 2642.00 + 1002.00 + 2900.00 + 1905.00 + 1475.00;
+        } else {
+            for (let r of TABLA_HON) if (max_base >= r[0] && max_base <= r[1]) { hon_b = r2((r[2] + (max_base - r[0]) * r[3]) * 1.18); break; }
+        }
+        
+        let iva = r2(hon_b * 0.16);
+        let erog = 16000.00;
+        let sub = r2(isai + derechos + avaluo + erog);
+        
+        let tot_hon = r2(hon_b + iva + extras_banco);
+        let total = r2(sub + tot_hon);
+
+        return { isai, derechos, avaluo, erog, sub, hon_b, iva, extras_banco, tot_hon, total, base_impuestos, aplica_jornada, pct_desc, max_base };
+    }
+
+    // =========================
+    // 4. MANEJO DE UI / COLA
+    // =========================
+    function on_add() {
+        let op = parseFloat(document.getElementById('op_input').value) || 0;
+        let cad = parseFloat(document.getElementById('cad_input').value) || 0;
+        let ban = document.getElementById('banco_chk').checked;
+        let cred = parseFloat(document.getElementById('cred_input').value) || 0;
+
+        if (op <= 0 || cad <= 0) return alert("❌ Valores deben ser mayores a 0.");
+        if (op < cad) return alert("❌ La Operación no puede ser menor al Catastral.");
+        if (ban && cred <= 0) return alert("❌ En modo Banco, el Valor de Crédito es obligatorio.");
+
+        calculos.push({
+            inm: document.getElementById('inm_input').value, dest: document.getElementById('dest_input').value, opd: document.getElementById('tipo_input').value,
+            op, cad, jor: document.getElementById('jornada_chk').checked, ban, cred, av_b: document.getElementById('avaluo_banco_chk').checked, gdc: document.getElementById('gdc_chk').checked, perfil: perfilActivo
+        });
+        
+        document.getElementById('queue_count').innerText = calculos.length;
+        document.getElementById('op_input').value = '0';
+        document.getElementById('cad_input').value = '0';
+        document.getElementById('cred_input').value = '0';
+    }
+
+    function clear_queue() { calculos = []; document.getElementById('queue_count').innerText = "0"; document.getElementById('salida').innerHTML = ''; document.getElementById('btn_imprimir').style.display = 'none'; }
+
+    // =========================
+    // NUEVA FUNCIÓN DE IMPRESIÓN (PROMPT FIRMANTE)
+    // =========================
+    function imprimirConFirma() {
+        // Lanza la pregunta al presionar Guardar PDF
+        let res = prompt("1. LIC. JAIME ALBERTO TOVAR\n2. LIC. LAURA DETOSCANO FLORES\n\n(Enter = 1 default)", "1");
+        
+        // Si cancela la ventana o da en la X, no hacemos nada
+        if (res === null) return; 
+        
+        let firma = "LIC. JAIME ALBERTO TOVAR";
+        if (res.trim() === "2") {
+            firma = "LIC. LAURA DETOSCANO FLORES";
+        }
+        
+        // Busca todos los reportes generados y les cambia la firma dinámicamente
+        document.querySelectorAll('.firma-dinamica').forEach(el => {
+            el.innerText = firma;
+        });
+        
+        // Abre el cuadro de imprimir/PDF nativo con un pequeño retraso para asegurar que Chrome pinte el cambio
+        setTimeout(() => window.print(), 100);
+    }
+
+    function on_calc() {
+        if (calculos.length === 0) return alert("⚠️ Agrega operaciones a la cola.");
+        let out = document.getElementById('salida'); out.innerHTML = "";
+        
+        let fecha = new Date();
+        let f_str = `${fecha.getDate()} de ${["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][fecha.getMonth()]} de ${fecha.getFullYear()}`;
+        let html = "";
+        
+        calculos.forEach(c => {
+            let r = calcular(c);
+            
+            let nota_base = r.aplica_jornada 
+                ? `<p style="font-size: 13px; margin-top:-5px; color: #28a745;"><b>Base aplicada para ISAI y Derechos:</b> ${mx(r.base_impuestos)} <small>(Valor Catastral por Jornada con -${r.pct_desc*100}% desc.)</small></p>`
+                : `<p style="font-size: 13px; margin-top:-5px; color: #6c757d;"><b>Base aplicada para ISAI y Derechos:</b> ${mx(r.base_impuestos)} <small>(Comercial max. sin condonación)</small></p>`;
+
+            let filas_extras_banco = '';
+            if (c.ban) {
+                filas_extras_banco = `
+                    <tr><td colspan="2" class="banco-header" style="background:#f4f7f6; font-weight:bold; color:#1976D2; font-size: 12px; border-top: 2px solid #dee2e6; padding-top: 10px;">SERVICIOS COMPLEMENTARIOS BANCARIOS</td></tr>
+                    <tr><td style="padding-left: 20px;">Expedición de testimonio</td><td class="text-right">${mx(2840.00)}</td></tr>
+                    <tr><td style="padding-left: 20px;">Certificados, informes, avisos, avalúos e inscripción</td><td class="text-right">${mx(2642.00)}</td></tr>
+                    <tr><td style="padding-left: 20px;">Estudio, análisis, planteamiento y resolución</td><td class="text-right">${mx(1002.00)}</td></tr>
+                    <tr><td style="padding-left: 20px;">Formación de expediente de lavado de dinero</td><td class="text-right">${mx(2900.00)}</td></tr>
+                    <tr><td style="padding-left: 20px;">Digitalización del protocolo y apéndice</td><td class="text-right">${mx(1905.00)}</td></tr>
+                    <tr><td style="padding-left: 20px;">Cálculos y liquidaciones fiscales</td><td class="text-right">${mx(1475.00)}</td></tr>
+                `;
+            }
+
+            // NOTA: Se inyecta la clase <span class="firma-dinamica"> en el bloque de r-firma
+            html += `
+            <div class="report">
+                <div class="r-header">NOTARÍA 116 Ciudad de México / ${c.inm}.<br/>${f_str}</div>
+                <div class="r-title">COTIZACIÓN NOTARIAL ${c.dest.toUpperCase()}</div>
+                
+                <p style="font-size: 14px;"><b>Valor de operación ${c.opd}:</b> ${mx(c.op)}</p>
+                ${c.ban ? `<p style="font-size: 14px; margin-top:-5px;"><b>Monto del crédito:</b> ${mx(c.cred)}</p>` : ''}
+                ${nota_base}
+                
+                <div class="r-section">I. Impuestos, Derechos y Erogaciones</div>
+                <table class="r-table">
+                    <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
+                    <tr><td>Impuesto Sobre Adquisición de Inmuebles (ISAI)</td><td class="text-right">${mx(r.isai)}</td></tr>
+                    <tr><td>Derechos de Registro Público</td><td class="text-right">${mx(r.derechos)}</td></tr>
+                    <tr><td>Avalúo${(c.gdc && r.avaluo > 0) ? ' <small>(GDC, 2 al millar)</small>' : ''}</td><td class="text-right">${mx(r.avaluo)}</td></tr>
+                    <tr><td>Certificados, Constancias, Gestoría y Erogaciones</td><td class="text-right">${mx(r.erog)}</td></tr>
+                    <tr class="total-row"><td>SUBTOTAL EROGACIONES</td><td class="text-right">${mx(r.sub)}</td></tr>
+                </table>
+
+                <div class="r-section">II. HONORARIOS NOTARIALES ${c.ban ? 'Y COMPLEMENTARIOS' : ''}</div>
+                <table class="r-table">
+                    <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
+                    <tr><td>Honorarios por Arancel <small>(Base: ${mx(r.max_base)})</small></td><td class="text-right">${mx(r.hon_b)}</td></tr>
+                    <tr><td>IVA Honorarios (16%)</td><td class="text-right">${mx(r.iva)}</td></tr>
+                    ${filas_extras_banco}
+                    <tr class="total-row"><td>${c.ban ? 'TOTAL HONORARIOS Y COMPLEMENTARIOS' : 'TOTAL HONORARIOS NETOS'}</td><td class="text-right">${mx(r.tot_hon)}</td></tr>
+                </table>
+
+                <div class="r-section">III. TOTAL GENERAL</div>
+                <table class="r-table">
+                    <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
+                    <tr><td>Subtotal Erogaciones</td><td class="text-right">${mx(r.sub)}</td></tr>
+                    <tr><td>${c.ban ? 'Total Honorarios Netos y Complementarios' : 'Total Honorarios Netos'}</td><td class="text-right">${mx(r.tot_hon)}</td></tr>
+                    <tr class="gran-total" style="background:var(--primary); color:white; font-size:15px; font-weight:bold;">
+                        <td style="padding:10px;">TOTAL A PAGAR</td><td class="text-right" style="padding:10px;">${mx(r.total)}</td>
+                    </tr>
+                </table>
+                <p style="font-size: 13px; color: #555; margin-top:20px;">Importe en letra:<br><b>${numToLetras(r.total)}</b></p>
+                
+                <div class="r-firma">
+                    Atentamente,<br/><br/><br/>
+                    _______________________________<br/>
+                    <span class="firma-dinamica">LIC. JAIME ALBERTO TOVAR</span><br/>
+                    Notaría 116 Ciudad de México; Cotización sujeta a cambio sin previo aviso
+                </div>
+            </div>`;
+        });
+        out.innerHTML = html;
+        document.getElementById('btn_imprimir').style.display = 'block';
+    }
+
+    // =========================
+    // 5. Lector CSV Inteligente
+    // =========================
+    function subir_y_procesar_csv(e) {
+        let f = e.target.files[0]; if (!f) return;
+        let r = new FileReader();
+        r.onload = ev => {
+            let ls = ev.target.result.split(/\r?\n/); if(ls.length < 2) return alert("CSV vacío.");
+            let sep = ls[0].includes(';') ? ';' : ',';
+            let hdr = ls[0].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\s_"]/g, '').split(sep);
+            
+            let cOp=-1, cCad=-1, cJor=-1, cBan=-1, cCre=-1, cAv=-1, cGdc=-1;
+            hdr.forEach((h, i) => {
+                if(h.includes('operacion')||h==='op') cOp=i; if(h.includes('catastral')||h==='cad'||h==='cat') cCad=i;
+                if(h.includes('jornada')) cJor=i; if(h.includes('banco')) cBan=i;
+                if(h.includes('credito')) cCre=i; if(h.includes('gdc')) cGdc=i; else if(h.includes('avaluo')) cAv=i;
+            });
+            if (cOp===-1 || cCad===-1) return alert("❌ El CSV requiere columnas con nombre 'operacion' y 'catastral'.");
+
+            let agregadas = 0;
+            for (let i=1; i<ls.length; i++) {
+                if (!ls[i].trim()) continue;
+                let row = ls[i].split(new RegExp(sep + '(?=(?:(?:[^"]*"){2})*[^"]*$)')).map(s=>s.replace(/"/g,''));
+                
+                let pN = v => parseFloat(String(v||'').replace(/[\$,]/g,''))||0;
+                let pB = (v, def) => v ? ['S','SI','1','TRUE','Y'].includes(String(v||'').trim().toUpperCase()) : def;
+                
+                let op = pN(row[cOp]), cad = pN(row[cCad]);
+                let ban = cBan!==-1 ? pB(row[cBan], false) : false;
+                let cred = cCre!==-1 ? pN(row[cCre]) : 0;
+                
+                if (op>0 && cad>0 && op>=cad) {
+                    calculos.push({
+                        inm: document.getElementById('inm_input').value, dest: "Cliente CSV", opd: document.getElementById('tipo_input').value,
+                        op, cad, jor: cJor!==-1 ? pB(row[cJor], true) : true, ban, cred, av_b: cAv!==-1 ? pB(row[cAv], false) : false, gdc: cGdc!==-1 ? pB(row[cGdc], false) : false, perfil: perfilActivo
+                    });
+                    agregadas++;
+                }
+            }
+            document.getElementById('queue_count').innerText = calculos.length;
+            document.getElementById('csv_file').value = "";
+            alert(`✅ Se procesaron ${agregadas} operaciones desde el CSV.`);
+        };
+        r.readAsText(f, 'ISO-8859-1');
+    }
+</script>
+
+</body>
+</html>

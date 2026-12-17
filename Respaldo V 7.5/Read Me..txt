@@ -1,0 +1,134 @@
+Read Me. 
+markdown
+# 🏛️ Cotizador Notarial CDMX PRO (Edición 2026)
+**Documentación Técnica, Reglas de Negocio y Bitácora de Desarrollo**
+
+**Versión:** 3.0
+**Plataforma:** Aplicación Web (HTML/JS) / Software de Escritorio (Windows `.exe`)
+**Propósito:** Automatización exacta matemática y legal del cálculo de Impuestos (ISAI), Derechos de Registro Público, Avalúos, Erogaciones, Honorarios Arancelarios y Servicios Complementarios para la Ciudad de México.
+
+---
+
+## 📖 1. Bitácora de Desarrollo y Correcciones (The Development Log)
+
+Este es el registro histórico de cómo evolucionó el sistema, las pruebas realizadas y los errores críticos detectados en los algoritmos originales que fueron solucionados para llegar a la versión final perfecta:
+
+* **Fase 1: Migración de Arquitectura (De Colab a Web Local)**
+  * *Contexto:* El código original dependía de Python (`pandas`, `ipywidgets`) y se ejecutaba en Google Colab o Terminal.
+  * *Acción:* Se tradujo el 100% de la lógica a Vanilla JavaScript y HTML5.
+  * *Beneficio:* Eliminación de latencia, cero dependencias de internet/servidores externos, y portabilidad total. Se creó un *parser* de CSV nativo e inteligente capaz de limpiar formatos monetarios complejos (signos `$`, comas, texto) directamente en el navegador.
+
+* **Fase 2: 🚨 FIX CRÍTICO - Bug del Arancel en Python Original**
+  * *El Error:* En el código semilla de Python, la matriz `RANGES_HONORARIOS` tenía un error tipográfico grave en el primer rango (`2351733.00` en lugar de `235733.00`). Esto colapsaba la matemática del ciclo `for` acumulativo, arrojando honorarios absurdamente bajos (Ej. cobrando ~$21,000 en operaciones limpias de 5 Millones).
+  * *La Solución:* Se corrigió la matriz en JavaScript y se implementó una fórmula directa (`Cuota Fija + (Excedente * Factor)`), garantizando el cobro correcto al centavo según el arancel vigente.
+
+* **Fase 3: 🚨 FIX CRÍTICO - Interpretación Legal de Jornada Notarial**
+  * *El Error:* El sistema inicial calculaba el ISAI y los Derechos tomando como ancla el valor comercial más alto (`max(Operación, Catastral)`) y *después* aplicaba el descuento de Jornada. Esto arrojaba impuestos altísimos (Ej. $195,315.62 de ISAI) que destruían el subsidio fiscal.
+  * *La Solución:* Se reestructuró el motor tributario. Se programó la regla de oro: **Si aplica Jornada Notarial, el ancla matemática cambia y los impuestos se buscan/calculan EXCLUSIVAMENTE sobre el Valor Catastral.** Esto redujo el ISAI correctamente a $39,078.92. Se añadió una etiqueta dinámica en el PDF para transparentar qué base usó el sistema.
+
+* **Fase 4: Integración del "Modo Banco" (Créditos Hipotecarios)**
+  * *Acción:* Se unificó el script independiente `banco.py` dentro de la herramienta principal.
+  * *Lógica Aplicada:* Al activar Banco, el sistema cambia a la `TABLA_CRED` (Multiplicador `1.35x`), topa los honorarios de la compraventa a `$105,000 MXN`, calcula los honorarios por el monto del crédito, apaga el avalúo por defecto y **duplica (x2)** el cobro de Derechos de Registro.
+
+* **Fase 5: Inyección de Servicios Complementarios Bancarios**
+  * *Acción:* Se añadieron 6 rubros fijos administrativos exigidos por instituciones de crédito (Testimonios, PLD, Digitalización, Análisis, etc.) sumando `$12,764.00 MXN`.
+  * *Lógica Aplicada:* Para evitar inflar los impuestos del cliente, estos gastos se programaron como cobros "Flat" que se suman al gran total **después** del cálculo del IVA de los honorarios arancelarios. Solo son visibles si el Modo Banco está activo.
+
+* **Fase 6: Compilación a `.exe` y Módulo Micro-SaaS**
+  * *Acción:* Se utilizaron las librerías `pywebview` y `pyinstaller` para encapsular el HTML en un ejecutable nativo de Windows (sin barra de navegación web).
+  * *Monetización:* Se programó un candado en `app.py` que exige una "License Key" válida conectada a internet antes de permitir el acceso al software.
+
+---
+
+## 🧠 2. Reglas de Negocio (Lógica del Motor Matemático)
+Para futuras auditorías, así es como la función `calcular()` toma decisiones:
+
+1. **Base de Cálculo Estándar:** `max_base = Math.max(op, cad)`.
+2. **Base de Impuestos (La Bifurcación):** 
+   * Si es operación normal: `base_impuestos = max_base`.
+   * Si es Jornada Notarial (Catastral elegible): `base_impuestos = cad`.
+3. **Cálculo de Impuestos:** ISAI y Derechos se buscan en la tabla usando la `base_impuestos` y se les resta el `% de condonación`.
+4. **Honorarios Normales:** Usan la tabla estándar sobre `max_base` y se multiplican por factor `1.18`.
+5. **Honorarios Banco:** Usan tabla de crédito, evalúan Operación y Crédito por separado, suman ambos y no aplican el `1.18` (ya traen el `1.35`).
+
+---
+
+## 🖥️ 3. Estructura de Archivos del Proyecto
+
+* **`Calculos_2026.html`**: El núcleo absoluto. Contiene UI (CSS), Tablas Arancelarias (Arrays) y Motor Matemático (JS). Se puede abrir directamente en Chrome para pruebas o ediciones rápidas de diseño.
+* **`app.py`**: El "Puente/Cadenero". Script de Python que levanta la ventana de Windows, verifica el pago de la licencia en internet y luego incrusta el HTML de forma segura.
+* **`Cotizador_Pro.exe`** *(Generado en la carpeta `dist/`)*: El archivo final empaquetado y encriptado. Contiene a Python y al HTML comprimidos. Listo para distribución.
+
+---
+
+## ⚙️ 4. Guía de Actualización y Compilación (Para el Desarrollador)
+
+Si cambian las tarifas de la CDMX en los próximos años, no necesitas reprogramar Python:
+1. Abre `Calculos_2026.html` en un editor de texto (Ej. Bloc de Notas).
+2. Modifica los números de los arreglos (`TABLA_ISAI`, `TABLA_HON`, etc.). Guarda el archivo.
+3. Abre la terminal (`cmd` o PowerShell) en la carpeta del proyecto y activa tu entorno virtual:
+   ```cmd
+   .\.venv\Scripts\activate
+
+```
+
+4. Asegúrate de tener las dependencias de empaquetado:
+```cmd
+pip install pywebview pyinstaller requests
+
+```
+
+
+5. Ejecuta el comando de compilación:
+```cmd
+pyinstaller --noconsole --onefile --add-data "Calculos_2026.html;." --name "Cotizador_Pro" app.py
+
+```
+
+
+6. El nuevo `.exe` actualizado estará en la carpeta `dist/`.
+
+---
+
+## 📊 5. Manual de Usuario Final
+
+**A. Captura Manual:**
+
+1. Llena los datos de personalización (Inmueble, Destinatario).
+2. Ingresa Valores de Operación y Catastral.
+3. Configura los interruptores de Jornada y Banco.
+4. Clic en **"➕ Agregar Cálculo"**.
+5. Clic en **"🚀 Generar Reportes"**.
+
+**B. Carga Masiva (CSV):**
+
+1. Crea un Excel con columnas: `operacion`, `catastral`, `jornada` (SI/NO), `banco` (SI/NO), `credito`, `avaluo` (SI/NO).
+2. Guárdalo como `.csv` (delimitado por comas) y súbelo al sistema.
+
+**C. Exportación a PDF:**
+Al generar reportes, presiona el botón rojo **"🖨️ Guardar PDF"**. El software aplicará reglas CSS `@media print` para ocultar la interfaz y generar un documento tamaño A4 corporativo (estilo *ReportLab*), listo para imprimir o guardar.
+
+---
+
+## 💰 6. Guía de Monetización (SaaS License Keys)
+
+El sistema de protección actual en `app.py` requiere la clave `PRO-116-2026` para abrir. Para vender el software de forma recurrente:
+
+1. Crea una cuenta como vendedor en **Gumroad** o **Lemon Squeezy**.
+2. Crea tu producto (Ej. "Licencia Anual Cotizador Notarial CDMX").
+3. Activa la función de *License Keys*.
+4. En el archivo `app.py`, localiza la función `validar_licencia_online()` y descomenta las líneas de código `requests.post(...)`, reemplazando la URL por la API de tu plataforma.
+5. Recompila el `.exe`.
+
+**Estrategia de Precios (Recomendación Comercial):**
+
+* No cobres $3 USD mensuales. Las pasarelas de pago te cobrarán $0.30 USD + 3% por transacción, destruyendo tu margen de ganancia.
+* **Vende la licencia de forma ANUAL (Ej. $36 USD o $49 USD).** Las notarías pagan este monto sin dudarlo como gasto de oficina, tú recibes el dinero de contado por adelantado, y la comisión bancaria se te cobra una sola vez al año. El software verificará silenciosamente en segundo plano (usando `%APPDATA%/licencia_notarial.json`) que la anualidad del cliente siga vigente.
+
+* **Fase 7: Selección Dinámica del Firmante en PDF**
+  * *Acción:* Adaptación del menú interactivo de la terminal (1/2) a la interfaz visual de forma nativa.
+  * *Lógica Aplicada:* Se implementó un cuadro de diálogo (`prompt`) que intercepta el clic del botón "Guardar PDF". El sistema pregunta una sola vez qué notario firmará. Si se ingresa "2", inyecta dinámicamente "LIC. LAURA E. DETOSCANO FLORES" en la etiqueta `<span class="firma-dinamica">` de todos los reportes actualmente en la cola. Si se ingresa "1", un Enter vacío o cualquier otro valor, inyecta el default "LIC. JAIME ALBERTO TOVAR". Si el usuario cancela la ventana, aborta la generación del archivo.
+
+```
+
+```
