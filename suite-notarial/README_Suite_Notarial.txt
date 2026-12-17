@@ -1,4 +1,12 @@
 ========================================================================
+ AVISO (fork, unificación): este programa ya NO se compila por separado.
+ Ahora es el "Cotejador" del Cotizador_Pro.exe y se abre con el botón
+ "Cotejos y Órdenes de Trabajo" del cotizador de ISAI. Se compila desde
+ cotizador-isai\Compilar_Actualizacion.bat (ver cotizador-isai\README_Cotizador.md,
+ sección 6). Donde este manual dice "SuiteNotarial.exe" o "carpeta SuiteNotarial",
+ léase "Cotizador_Pro.exe" y "carpeta Cotizador_Pro". El uso de las pestañas
+ Cotizador y Órdenes de Trabajo no cambia.
+========================================================================
         MANUAL DE USO Y MANTENIMIENTO - SUITE NOTARIAL 116
                           Versión 5.0
    (Cotizador de Cotejos + Generador de Órdenes de Trabajo unificados)

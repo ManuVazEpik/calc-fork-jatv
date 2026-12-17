@@ -1,36 +1,34 @@
 # Calculadora Notarial — fork de trabajo
 
 Herramientas de escritorio para la Notaría 116 de la CDMX. Este repositorio es un fork de
-`jatovarv/Calculadora-2027-ISAI-CDMX-EDO-MEX-PERMISOS-S.R.E.` y contiene **dos programas independientes**:
+`jatovarv/Calculadora-2027-ISAI-CDMX-EDO-MEX-PERMISOS-S.R.E.`.
 
-| Carpeta | Programa | Qué hace | Tecnología | Manual |
-|---|---|---|---|---|
-| `cotizador-isai/` | **Cotizador_Pro** v7.6 | Cotiza compraventas y adjudicaciones de inmuebles: ISAI, derechos del RPP, avalúo, honorarios y modo banco (tarifas CDMX 2026). | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
-| `suite-notarial/` | **Suite Notarial 116** v5.0 | Cotiza cotejos y copias certificadas, y convierte la cotización en una orden de trabajo membretada con fecha de entrega en días hábiles. | Python + Tkinter | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
-| `archivo/` | — | Versiones anteriores (v7.5) y manuales obsoletos. No se usan ni se compilan. | — | — |
+Es **un solo programa, `Cotizador_Pro.exe`**. Abre el cotizador de ISAI y, desde su botón
+📑 **Cotejos y Órdenes de Trabajo**, abre el Cotejador en su propia ventana.
 
-## Cómo abrir cada programa sin compilar
+| Carpeta | Qué contiene | Tecnología | Manual |
+|---|---|---|---|
+| `cotizador-isai/` | **Programa principal.** Cotizador de compraventas y adjudicaciones (ISAI, derechos del RPP, avalúo, honorarios, modo banco; tarifas CDMX 2026), más `app.py` (arranque de los dos modos), el `.spec` y el compilador. | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
+| `suite-notarial/` | **Cotejador.** Cotiza cotejos y copias certificadas, y convierte la cotización en orden de trabajo membretada. Incluye `Membrete.pdf` y `Dias_Inhabiles.txt`. | Python + Tkinter | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
+| `archivo/` | Versiones anteriores (v7.5) y manuales obsoletos. No se usan ni se compilan. | — | — |
+
+## Cómo abrirlo sin compilar
 
 ```bat
+pip install pywebview fpdf pypdf reportlab pdfplumber
 cd cotizador-isai
-pip install pywebview
 python app.py
 ```
 
-```bat
-cd suite-notarial
-pip install fpdf pypdf reportlab pdfplumber
-python notaria_app.py
-```
+`python app.py --cotejador` abre directo el Cotejador. Para probar solo el cotizador de ISAI basta con abrir
+`cotizador-isai/Calculos_2026.html` en Chrome (ahí el botón del Cotejador solo muestra un aviso).
 
-Para probar solo el cotizador de ISAI basta con abrir `cotizador-isai/Calculos_2026.html` en Chrome.
+## Cómo compilar
 
-## Cómo compilar los .exe
-
-- **Cotizador_Pro:** desde `cotizador-isai/`, sigue la sección 6 de `README_Cotizador.md`.
-- **Suite Notarial:** doble clic en `suite-notarial/Compilar_Actualizacion.bat`. El resultado queda en `suite-notarial/dist/SuiteNotarial/`.
+Doble clic en `cotizador-isai/Compilar_Actualizacion.bat`. El programa queda en la carpeta
+`cotizador-isai/dist/Cotizador_Pro/`, ya con `Membrete.pdf` y `Dias_Inhabiles.txt`; se distribuye esa carpeta completa.
 
 ## Archivos que no se suben
 
-`config_ruta.txt` y `OT_config.txt` los crea cada programa la primera vez que se abre, con las carpetas de esa PC.
+`config_ruta.txt` y `OT_config.txt` los crea el Cotejador la primera vez que se abre, con las carpetas de esa PC.
 Por eso están en `.gitignore`, igual que `build/`, `dist/` y `__pycache__/`.

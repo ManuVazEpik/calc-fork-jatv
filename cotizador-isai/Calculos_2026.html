@@ -34,6 +34,7 @@
         .btn-add { background-color: var(--secondary); } .btn-add:hover { background-color: #1e2b3c; }
         .btn-csv { background-color: #17a2b8; } .btn-csv:hover { background-color: #138496; }
         .btn-calc { background-color: #28a745; font-size: 16px; } .btn-calc:hover { background-color: #218838; }
+        .btn-cotejador { background-color: #6f42c1; margin-top: 10px; } .btn-cotejador:hover { background-color: #59359a; }
         .btn-print { background-color: #dc3545; width: 100%; margin-top: 15px; font-size: 16px;} .btn-print:hover { background-color: #c82333; }
         
         /* DISEÑO PDF REPORTLAB */
@@ -65,6 +66,7 @@
     <div class="header no-print">
         <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v7.6</h2>
         <p>Compraventa y Adjudicación en un solo motor: la pestaña activa fija las reglas de condonación y avalúo de cada operación que se agrega a la cola.</p>
+        <button class="btn btn-cotejador" onclick="abrirCotejador()">📑 Cotejos y Órdenes de Trabajo</button>
     </div>
 
     <div class="card no-print">
@@ -156,6 +158,15 @@
     // =========================
     // 2. Funciones Lógicas
     // =========================
+    // Abre el Cotejador (cotejos + órdenes de trabajo) en su propia ventana.
+    // Solo funciona dentro del programa de escritorio (app.py), no en Chrome.
+    function abrirCotejador() {
+        if (!(window.pywebview && window.pywebview.api && window.pywebview.api.abrir_cotejador)) {
+            alert("El Cotejador solo se abre desde el programa de escritorio (Cotizador_Pro.exe o 'python app.py').");
+            return;
+        }
+        window.pywebview.api.abrir_cotejador().then(r => { if (r && !r.ok) alert(r.mensaje); });
+    }
     function toggleBanco() { document.getElementById('banco_fields').style.display = document.getElementById('banco_chk').checked ? 'block' : 'none'; }
     function cambiarPerfil(id) {
         let anterior = PERFILES[perfilActivo];

@@ -14,8 +14,8 @@
 | Archivo | Qué es |
 |---|---|
 | `Calculos_2026.html` | El núcleo. Contiene la interfaz (CSS), el bloque **0. PERFILES** (lo único que distingue Compraventa de Adjudicación), las tablas arancelarias compartidas, el motor matemático (`calcular()`), el lector CSV y la impresión a PDF. Se abre directamente en Chrome para pruebas o ediciones. |
-| `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. No contiene validación de licencia (ver sección 11). |
-| `Cotizador_Pro.exe` | Generado en `dist/`. Lleva Python y el HTML empaquetados; listo para distribuir. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
+| `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. También arranca el Cotejador (`--cotejador`, ver sección 6). No contiene validación de licencia (ver sección 11). |
+| `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y el Cotejador empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
 | `respaldo_v7.5/` | Carpeta sugerida para conservar `Calculos_2026.html` v7.5, `Adjudicacion.html`, `app2.py`, `Read_Me.txt` y `README_Adjudicacion.md`. Ya no se usan ni se compilan. |
 
 ---
@@ -144,34 +144,30 @@ Si el navegador muestra la página en blanco o *Generar Reportes* no hace nada, 
 
 ## 6. Compilar el `.exe`
 
-Un solo programa: `Cotizador_Pro.exe`. El comando es el mismo que usaba el cotizador base; `app2.py` y `Cotizador_Adjudicacion.exe` quedan retirados.
+Un solo programa: `Cotizador_Pro.exe`. Desde la unificación incluye también el **Cotejador** (la antigua Suite Notarial de `../suite-notarial`), que se abre con el botón 📑 *Cotejos y Órdenes de Trabajo* del encabezado.
 
-1. Abrir la terminal (`cmd` o PowerShell) en la carpeta del proyecto y activar el entorno virtual:
+1. Doble clic en `cotizador-isai\Compilar_Actualizacion.bat`. Instala las dependencias (`pyinstaller pywebview fpdf pypdf reportlab pdfplumber`), compila `Cotizador_Pro.spec` y copia `Membrete.pdf` y `Dias_Inhabiles.txt` de `..\suite-notarial` junto al `.exe`.
+2. Alternativa manual, desde `cotizador-isai`:
    ```cmd
-   .\.venv\Scripts\activate
+   pyinstaller --clean --noconfirm Cotizador_Pro.spec
    ```
-2. Dependencias de empaquetado (solo la primera vez o con un entorno nuevo):
-   ```cmd
-   pip install pywebview pyinstaller requests
-   ```
-3. Compilar:
-   ```cmd
-   pyinstaller --noconsole --onefile --add-data "Calculos_2026.html;." --name "Cotizador_Pro" app.py
-   ```
-4. El ejecutable queda en `dist\Cotizador_Pro.exe`.
-5. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v7.6**, que aparecen las dos pestañas y la casilla *Avalúo GDC*, y reproducir un caso de cada tabla de la sección 8.
+   y luego copiar a mano `..\suite-notarial\Membrete.pdf` y `..\suite-notarial\Dias_Inhabiles.txt` a `dist\Cotizador_Pro\`.
+3. El programa queda en la **carpeta** `dist\Cotizador_Pro\` (modo carpeta, ya no un solo archivo): el Cotejador necesita sus archivos editables junto al `.exe`. Se distribuye la carpeta completa.
+4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v7.6**, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y pulsar 📑 *Cotejos y Órdenes de Trabajo* para confirmar que abre el Cotejador.
 
 **Regla de nombres (los tres deben coincidir letra por letra; Windows ignora mayúsculas pero no acentos):**
 
 | Dónde | Valor |
 |---|---|
 | Nombre del archivo en disco | `Calculos_2026.html` |
-| `--add-data "…;."` en el comando | `Calculos_2026.html` |
+| Entrada `datas` de `Cotizador_Pro.spec` | `Calculos_2026.html` |
 | Constante `HTML` al inicio de `app.py` | `'Calculos_2026.html'` |
 
 Si el nombre del HTML cambia algún día, se cambia en esos tres lugares y en nada más.
 
-Para probar sin compilar: `python app.py` abre la ventana leyendo `Calculos_2026.html` de la misma carpeta. El `app.py` v7.6 usa la constante `HTML` en los dos modos; el anterior buscaba `Calculadora_CDMX_Pro.html` en modo prueba y solo funcionaba ya compilado.
+**Cómo se abre el Cotejador.** `app.py` tiene dos modos: sin argumentos abre el cotizador; con `--cotejador` abre la ventana del Cotejador (Tkinter). El botón del HTML llama a `Api.abrir_cotejador()`, que relanza el mismo programa con `--cotejador` en un proceso aparte (pywebview y Tkinter no pueden compartir el hilo principal de un mismo proceso). Si el Cotejador ya está abierto, avisa en vez de abrir otro. Abierto en Chrome, el botón solo muestra un aviso.
+
+Para probar sin compilar: `python app.py` abre el cotizador leyendo `Calculos_2026.html` de esta carpeta, y el botón abre el Cotejador desde `../suite-notarial`. También se puede abrir el Cotejador directo con `python app.py --cotejador`.
 
 ---
 
