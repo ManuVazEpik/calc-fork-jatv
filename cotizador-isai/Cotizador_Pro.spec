@@ -1,7 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
-# Receta de compilación del programa UNIFICADO:
-#   Cotizador de ISAI (app.py + Cotizador_ISAI.html) + Cotejador (../suite-notarial).
-# Modo carpeta (onedir): el Cotejador necesita sus archivos editables junto al .exe
+# Receta de compilación del programa UNIFICADO (una sola ventana):
+#   app.py + Cotizador_ISAI.html (pestañas ISAI, Cotejos y Órdenes de trabajo)
+#   + los módulos de Python del cotejo (../suite-notarial).
+# Modo carpeta (onedir): el cotejo necesita sus archivos editables junto al .exe
 # (Membrete.pdf, Dias_Inhabiles.txt, config_ruta.txt, OT_config.txt).
 # Compilar con Compilar_Actualizacion.bat (copia esos archivos al terminar).
 
@@ -9,14 +10,13 @@ COTEJADOR = '../suite-notarial'
 
 a = Analysis(
     ['app.py'],
-    pathex=[COTEJADOR],   # para que PyInstaller encuentre notaria_app y sus módulos
+    pathex=[COTEJADOR],   # para que PyInstaller encuentre cotejo_api y sus módulos
     binaries=[],
     datas=[
         ('Cotizador_ISAI.html', '.'),
-        (COTEJADOR + '/icono.ico', '.'),   # ícono de la ventana del Cotejador
     ],
-    # app.py importa el cotejador dentro de una función: se declaran explícitamente
-    hiddenimports=['notaria_app', 'cotizador_tab', 'cotejo_core', 'ordenes_tab', 'ot_core'],
+    # app.py agrega ../suite-notarial a la ruta en tiempo de ejecución: se declaran explícitamente
+    hiddenimports=['cotejo_api', 'cotejo_core', 'ot_core'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

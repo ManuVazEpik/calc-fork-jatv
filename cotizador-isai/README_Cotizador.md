@@ -1,6 +1,6 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 8.1 (18 de diciembre de 2026)
+**Versión:** 8.2 (18 de diciembre de 2026)
 **Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
@@ -14,8 +14,8 @@
 | Archivo | Qué es |
 |---|---|
 | `Cotizador_ISAI.html` | El núcleo. Contiene la interfaz (CSS), el bloque **0. PERFILES** (textos de cada pestaña), el bloque **1. TABLAS POR VIGENCIA** (todas las tablas de cada año, incluidas las anteriores), el motor matemático (`calcular()`), el lector CSV y la impresión a PDF. Se abre directamente en Chrome para pruebas o ediciones. |
-| `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. También arranca el Cotejador (`--cotejador`, ver sección 6). No contiene validación de licencia (ver sección 11). |
-| `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y el Cotejador empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
+| `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. También conecta las pestañas Cotejos y Órdenes de trabajo con `../suite-notarial/cotejo_api.py` (ver sección 6). No contiene validación de licencia (ver sección 11). |
+| `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y los módulos del cotejo empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
 | `respaldo_v7.5/` | Carpeta sugerida para conservar `Calculos_2026.html` v7.5, `Adjudicacion.html`, `app2.py`, `Read_Me.txt` y `README_Adjudicacion.md`. Ya no se usan ni se compilan. |
 
 ---
@@ -135,7 +135,7 @@ Si la página sale en blanco o *Generar Reportes* no hace nada, casi siempre fal
 
 ## 6. Compilar el `.exe`
 
-Un solo programa: `Cotizador_Pro.exe`. Desde la unificación incluye también el **Cotejador** (la antigua Suite Notarial de `../suite-notarial`), que se abre con el botón 📑 *Cotejos y Órdenes de Trabajo* del encabezado.
+Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y tres pestañas arriba: 🏛️ *Cotizador ISAI*, 📑 *Cotejos* y 📋 *Órdenes de trabajo* (la antigua Suite Notarial de `../suite-notarial`).
 
 1. Doble clic en `cotizador-isai\Compilar_Actualizacion.bat`. Instala las dependencias (`pyinstaller pywebview fpdf pypdf reportlab pdfplumber`), compila `Cotizador_Pro.spec` y copia `Membrete.pdf` y `Dias_Inhabiles.txt` de `..\suite-notarial` junto al `.exe`.
 2. Alternativa manual, desde `cotizador-isai`:
@@ -143,8 +143,8 @@ Un solo programa: `Cotizador_Pro.exe`. Desde la unificación incluye también el
    pyinstaller --clean --noconfirm Cotizador_Pro.spec
    ```
    y luego copiar a mano `..\suite-notarial\Membrete.pdf` y `..\suite-notarial\Dias_Inhabiles.txt` a `dist\Cotizador_Pro\`.
-3. El programa queda en la **carpeta** `dist\Cotizador_Pro\` (modo carpeta, ya no un solo archivo): el Cotejador necesita sus archivos editables junto al `.exe`. Se distribuye la carpeta completa.
-4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v8.0**, que el selector *📅 Tablas a aplicar* muestra la versión del día, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y pulsar 📑 *Cotejos y Órdenes de Trabajo* para confirmar que abre el Cotejador.
+3. El programa queda en la **carpeta** `dist\Cotizador_Pro\` (modo carpeta, ya no un solo archivo): el cotejo necesita sus archivos editables junto al `.exe`. Se distribuye la carpeta completa.
+4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v8.2**, que el selector *📅 Tablas a aplicar* muestra la versión del día, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y en la pestaña 📑 *Cotejos* generar una cotización de prueba y pasarla a 📋 *Órdenes de trabajo*.
 
 **Regla de nombres (los tres deben coincidir letra por letra; Windows ignora mayúsculas pero no acentos):**
 
@@ -156,9 +156,9 @@ Un solo programa: `Cotizador_Pro.exe`. Desde la unificación incluye también el
 
 Si el nombre del HTML cambia algún día, se cambia en esos tres lugares y en nada más.
 
-**Cómo se abre el Cotejador.** `app.py` tiene dos modos: sin argumentos abre el cotizador; con `--cotejador` abre la ventana del Cotejador (Tkinter). El botón del HTML llama a `Api.abrir_cotejador()`, que relanza el mismo programa con `--cotejador` en un proceso aparte (pywebview y Tkinter no pueden compartir el hilo principal de un mismo proceso). Si el Cotejador ya está abierto, avisa en vez de abrir otro. Abierto en Chrome, el botón solo muestra un aviso.
+**Cómo se conectan las pestañas de cotejo.** El cotizador de ISAI es solo JavaScript. Las pestañas Cotejos y Órdenes de trabajo, en cambio, guardan PDF y leen archivos, así que llaman a Python con `window.pywebview.api.<método>()`. La clase `Api` de `app.py` hereda de `CotejoApi` (`../suite-notarial/cotejo_api.py`) y le pasa los diálogos nativos de pywebview para elegir carpetas y PDF. `cotejo_api.py` no hace cálculos propios: usa `cotejo_core.py` (tarifas, impuestos, PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles, PDF de la orden). Abierto en Chrome no hay pywebview, y esas dos pestañas solo muestran un aviso.
 
-Para probar sin compilar: `python app.py` abre el cotizador leyendo `Cotizador_ISAI.html` de esta carpeta, y el botón abre el Cotejador desde `../suite-notarial`. También se puede abrir el Cotejador directo con `python app.py --cotejador`.
+Para probar sin compilar: `python app.py` abre la ventana leyendo `Cotizador_ISAI.html` de esta carpeta y los módulos de `../suite-notarial`.
 
 ---
 
@@ -195,6 +195,13 @@ En el recuadro morado **📊 Porcentajes de esta operación**:
 Al agregar una operación se conservan los valores del inmueble, para encadenar otra sin volver a escribirlos. Los porcentajes, los adquirentes y la casilla de encadenar se reinician. La tabla **Operaciones en la cola** muestra todo lo agregado, con 🔗 en las encadenadas, y permite **Quitar** cualquiera.
 
 **E. Limpiar Memoria** vacía la cola y los reportes.
+
+**F. Cotejos y órdenes de trabajo** (solo en el programa de escritorio)
+
+1. La primera vez que se entra a 📑 *Cotejos* o 📋 *Órdenes de trabajo* se pide el **nombre completo** de quien elabora; aparece en los PDF y en el nombre de los archivos. *Cambiar* lo corrige.
+2. Cada pestaña tiene su carpeta maestra: *Usar Escritorio\Cotizaciones* (o *Escritorio\Órdenes de trabajo*) o *Cambiar carpeta…* para elegir otra. Los PDF se guardan en subcarpetas por mes; *📂 Abrir carpeta del mes* la abre.
+3. **Cotejos:** marcar *Persona Moral* si aplican retenciones, escribir el descuento (0–100 %, sobre honorarios antes de IVA) y las unidades de desempaste. Agregar cada documento (COTEJO: páginas y tantos; EXPEDICIÓN: páginas y testimonios). El desglose con totales se actualiza solo; ✕ quita un renglón. *📄 Generar cotización (PDF)* crea el PDF y ofrece *Abrir*, *Imprimir*, *📋 Pasar a Órdenes de trabajo* y *Nueva cotización*.
+4. **Órdenes de trabajo:** los PDF llegan desde *Pasar a Órdenes de trabajo* o con *📎 Seleccionar PDF(s) de cotización…*. Por cada uno: compareciente, titular/otorgante, detalle, factura con RFC (obligatorio si se marca factura) y un descuento opcional sobre la cotización ya emitida. Opciones: *Tratar EXPEDICIÓN como REEXPEDICIÓN* e *Imprimir al finalizar*. *📋 Generar órdenes* crea los PDF membretados con fecha de entrega a 3 días hábiles; *🖨️ Imprimir últimas generadas* los vuelve a mandar a la impresora.
 
 ---
 
@@ -272,6 +279,7 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-18 | v8.2 | **Cotejo dentro de la misma ventana.** Tres pestañas arriba: Cotizador ISAI, Cotejos y Órdenes de trabajo (sustituyen al botón que abría el Cotejador en otra ventana). Nuevo `suite-notarial/cotejo_api.py`, que la página llama vía pywebview y que usa sin cambios `cotejo_core.py` y `ot_core.py`. Se conservan todas las funciones de la versión Tkinter (nombre de usuario, carpetas maestras, descuento, desempaste, vista previa, abrir/imprimir, pasar la cotización a Órdenes, factura/RFC, descuento por orden, reexpedición, imprimir al finalizar). Se retiran `--cotejador` y la interfaz Tkinter (a `archivo/cotejador-tkinter/`). |
 | 2026-12-18 | v8.1 | **Porcentajes y cadenas.** Por operación: % que se adquiere con método del ISAI a elección (tarifa sobre el valor total × % o sobre el valor de la parte), % editable por concepto (derechos, avalúo, honorarios, erogaciones; 100 % por omisión) y adquirentes con su % para repartir el total. Casilla *🔗 Encadenar con la operación anterior*: las operaciones sobre el mismo inmueble salen en un solo reporte con total general. Nueva tabla *Operaciones en la cola* con botón *Quitar*. Al agregar se conservan los valores del inmueble. Verificación: con todo al 100 %, los 18 casos 2026 dan resultado idéntico; ISAI de la parte comprobado a mano. |
 | 2026-12-18 | v8.0 | **Tablas por vigencia.** `Calculos_2026.html` pasa a llamarse `Cotizador_ISAI.html`. Las tablas se guardan en `VERSIONES_TABLAS` con fechas `desde`/`hasta`: se conserva la versión `2026` y se agrega `2027-01` (tarifa ISAI 2027; Jornada Notarial 2027 con tramo nuevo de 10 % hasta $2,508,403.00; Programa de Sucesiones 2027; derechos RPP Tabla 1 de enero de 2027). Nuevo selector *📅 Tablas a aplicar* (elige solo la del día y avisa si está vencida o es futura), panel *📚 Consultar tablas* con los derechos de referencia 2027, y la versión aplicada se imprime en cada reporte. Verificación: los 18 casos de la sección 8.1 dan resultado idéntico con la versión 2026. |
 | 2026-10-30 | v7.6 | **Unificación.** `Calculos_2026.html` y `Adjudicacion.html` se funden en un solo archivo con pestañas 🏠 Compraventa / 📜 Adjudicación. Las reglas de cada trámite viven en el bloque `0. PERFILES` (`TABLA_COND`, `TOPE_SIN_AVALUO`, `tipoDefault`; `TOPE_CONDONACION` derivado); los valores fijos del cotizador base (`1706311.00`, `1396737.00`) pasan al perfil `compraventa`. Cada operación guarda su perfil al entrar a la cola, por lo que una corrida puede mezclar trámites. Verificación: 1,632 combinaciones de entrada (ambos perfiles × jornada × banco × avalúo banco × GDC) dan resultado idéntico a los dos archivos v7.5. Retirados: `Adjudicacion.html`, `app2.py`, `Cotizador_Adjudicacion.exe`, `Read_Me.txt`, `README_Adjudicacion.md` (este README los sustituye). |

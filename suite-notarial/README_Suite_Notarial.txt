@@ -1,11 +1,18 @@
 ========================================================================
- AVISO (fork, unificación): este programa ya NO se compila por separado.
- Ahora es el "Cotejador" del Cotizador_Pro.exe y se abre con el botón
- "Cotejos y Órdenes de Trabajo" del cotizador de ISAI. Se compila desde
- cotizador-isai\Compilar_Actualizacion.bat (ver cotizador-isai\README_Cotizador.md,
- sección 6). Donde este manual dice "SuiteNotarial.exe" o "carpeta SuiteNotarial",
- léase "Cotizador_Pro.exe" y "carpeta Cotizador_Pro". El uso de las pestañas
- Cotizador y Órdenes de Trabajo no cambia.
+ AVISO (fork, v8.2 del Cotizador): este programa ya NO tiene ventana propia.
+ Los cotejos y las órdenes de trabajo son las pestañas "📑 Cotejos" y
+ "📋 Órdenes de trabajo" de la ventana del Cotizador_Pro.exe. Se compila
+ desde cotizador-isai\Compilar_Actualizacion.bat (ver
+ cotizador-isai\README_Cotizador.md, secciones 6 y 7 F).
+ - Donde este manual dice "SuiteNotarial.exe" o "carpeta SuiteNotarial",
+   léase "Cotizador_Pro.exe" y "carpeta Cotizador_Pro".
+ - El nombre del usuario se pide al entrar por primera vez a cualquiera de
+   las dos pestañas (ya no al abrir el programa).
+ - Las carpetas maestras se eligen con los botones de cada pestaña.
+ - La interfaz Tkinter (notaria_app.py, cotizador_tab.py, ordenes_tab.py)
+   se movió a archivo\cotejador-tkinter\. Las tarifas, los cálculos y los
+   PDF siguen en cotejo_core.py y ot_core.py, sin cambios: lo que dice
+   este manual sobre ellos sigue vigente.
 ========================================================================
         MANUAL DE USO Y MANTENIMIENTO - SUITE NOTARIAL 116
                           Versión 5.0

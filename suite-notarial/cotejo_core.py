@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Núcleo de cálculo y generación de PDF del Cotizador de Cotejos.
-Sin interfaz: toda la entrada/salida de usuario vive en cotizador_tab.py.
+Sin interfaz: la pestaña Cotejos de Cotizador_ISAI.html lo usa a través de cotejo_api.py.
 
 REGLAS FISCALES IMPLEMENTADAS (confirmadas con el administrador):
 - El DESCUENTO (%) se aplica al subtotal de honorarios ANTES de impuestos.

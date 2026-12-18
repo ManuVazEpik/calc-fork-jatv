@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cotizador Notarial CDMX v8.1</title>
+    <title>Cotizador Notarial CDMX v8.2</title>
     <style>
         :root { --primary: #1976D2; --secondary: #2c3e50; --bg: #f4f7f6; --card-bg: #ffffff; --border: #dee2e6; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: #333; line-height: 1.6; margin: 0; padding: 20px; }
@@ -63,7 +63,31 @@
         #cola .cadena td { background: #faf5fc; }
         #cola button { background: #e57373; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
         .r-op { font-size: 16px; color: #4a148c; font-weight: bold; margin: 30px 0 5px 0; padding-top: 10px; border-top: 2px dashed #ce93d8; }
-        .btn-cotejador { background-color: #6f42c1; margin-top: 10px; } .btn-cotejador:hover { background-color: #59359a; }
+        /* PESTAÑAS PRINCIPALES (ISAI / Cotejos / Órdenes) */
+        .nav-principal { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 3px solid var(--primary); }
+        .nav-btn { flex: 1; padding: 12px; font-size: 15px; font-weight: bold; border: 2px solid var(--border); border-bottom: none; border-radius: 8px 8px 0 0; background: #e9ecef; color: var(--secondary); cursor: pointer; }
+        .nav-btn.activa { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .vista { display: none; } .vista.activa { display: block; }
+        .ct-aviso { background: #fff3cd; border: 1px solid #ffe08a; color: #7a5b00; padding: 12px 15px; border-radius: 6px; margin-bottom: 15px; }
+        .ct-aviso.error { background: #fdecea; border-color: #f5c2c0; color: #a12622; }
+        .ct-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 8px; }
+        .ct-barra code { background: #f1f3f5; padding: 4px 8px; border-radius: 4px; word-break: break-all; flex: 1; min-width: 200px; }
+        .ct-fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .ct-fila .form-group { margin-bottom: 0; }
+        .ct-fila select, .ct-ord select { padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 15px; }
+        .ct-tabla { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+        .ct-tabla th { background: #eceff1; text-align: left; padding: 6px; }
+        .ct-tabla td { border-bottom: 1px solid #e0e0e0; padding: 6px; }
+        .ct-tabla .text-right { text-align: right; }
+        .ct-tabla tfoot td { font-weight: bold; background: #E3F2FD; }
+        .ct-tabla button { background: #e57373; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+        .ct-ord input[type="text"], .ct-ord input[type="number"] { padding: 6px; font-size: 13px; }
+        .ct-ord td { vertical-align: top; }
+        .ct-resultado { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 15px; margin-top: 15px; }
+        .ct-resultado code { word-break: break-all; }
+        .btn-sec { background: #546e7a; padding: 8px 14px; font-size: 14px; } .btn-sec:hover { background: #37474f; }
+        .btn-morado { background: #6f42c1; } .btn-morado:hover { background: #59359a; }
+        .ct-nota { font-size: 12px; color: #6c757d; }
         .btn-print { background-color: #dc3545; width: 100%; margin-top: 15px; font-size: 16px;} .btn-print:hover { background-color: #c82333; }
         
         /* DISEÑO PDF REPORTLAB */
@@ -93,11 +117,17 @@
 
 <div class="container">
     <div class="header no-print">
-        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.1</h2>
-        <p>Compraventa y Adjudicación en un solo motor: la pestaña activa fija las reglas de condonación y avalúo de cada operación que se agrega a la cola.</p>
-        <button class="btn btn-cotejador" onclick="abrirCotejador()">📑 Cotejos y Órdenes de Trabajo</button>
+        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.2</h2>
     </div>
 
+    <div class="nav-principal no-print">
+        <button class="nav-btn activa" data-vista="isai" onclick="mostrarVista('isai')">🏛️ Cotizador ISAI</button>
+        <button class="nav-btn" data-vista="cotejo" onclick="mostrarVista('cotejo')">📑 Cotejos</button>
+        <button class="nav-btn" data-vista="ordenes" onclick="mostrarVista('ordenes')">📋 Órdenes de trabajo</button>
+    </div>
+
+    <section id="vista_isai" class="vista activa">
+        <p class="no-print" style="text-align:center; margin-top:0;">Compraventa y Adjudicación en un solo motor: la pestaña activa fija las reglas de condonación y avalúo de cada operación que se agrega a la cola.</p>
     <div class="card no-print">
         <div class="tabs">
             <div class="tab activa" data-perfil="compraventa" onclick="cambiarPerfil('compraventa')">🏠 Compraventa</div>
@@ -183,6 +213,105 @@
     </div>
 
     <div id="salida"></div>
+    </section>
+
+    <!-- ================= PESTAÑA COTEJOS ================= -->
+    <section id="vista_cotejo" class="vista no-print">
+        <div class="ct-aviso error" id="ct_sin_escritorio" style="display:none;">Los cotejos y las órdenes de trabajo guardan PDF en su computadora, por eso solo funcionan dentro del programa de escritorio (Cotizador_Pro.exe o <code>python app.py</code>), no en el navegador.</div>
+        <div class="card ct-usuario" style="display:none;">
+            <h3 style="margin-top:0;">👤 ¿Quién elabora?</h3>
+            <p class="ct-nota" style="margin-top:0;">Escriba su nombre completo. Aparece en los PDF de cotización y de órdenes, y en el nombre de los archivos.</p>
+            <div class="ct-fila">
+                <div class="form-group" style="flex:1;"><input type="text" class="ct-usuario-input" placeholder="Nombre completo"></div>
+                <button class="btn btn-add" onclick="ctFijarUsuario(this)">Continuar</button>
+            </div>
+        </div>
+        <div class="ct-contenido" style="display:none;">
+            <div class="card">
+                <div class="ct-barra"><b>👤 Usuario:</b> <span class="ct-usuario-nombre"></span> <button class="btn btn-sec" onclick="ctCambiarUsuario()">Cambiar</button></div>
+                <div class="ct-barra"><b>📁 Carpeta de Cotizaciones:</b> <code id="ct_carpeta">—</code></div>
+                <div class="ct-barra">
+                    <button class="btn btn-sec" onclick="ctCarpeta('cotizaciones','escritorio')">Usar Escritorio\Cotizaciones</button>
+                    <button class="btn btn-sec" onclick="ctCarpeta('cotizaciones','elegir')">Cambiar carpeta…</button>
+                    <button class="btn btn-sec" onclick="ctAbrirCarpeta('cotizaciones')">📂 Abrir carpeta del mes</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0;">Configuración de la cotización</h3>
+                <div class="toggle-box">
+                    <label><input type="checkbox" id="ct_pm" onchange="ctPrevia()"> Factura para Persona Moral (aplica retenciones)</label>
+                </div>
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label for="ct_desc">Descuento % (0 a 100, sobre honorarios antes de IVA)</label>
+                        <input type="number" id="ct_desc" min="0" max="100" step="0.01" value="0" oninput="ctPrevia()">
+                    </div>
+                    <div class="form-group">
+                        <label for="ct_desemp">Desempaste de protocolo (unidades, 0 a 100) — <span id="ct_tarifa_desemp">$240.00</span> + IVA c/u</label>
+                        <input type="number" id="ct_desemp" min="0" max="100" step="1" value="0" oninput="ctPrevia()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top:0;">Documentos a cotizar</h3>
+                <div class="ct-fila">
+                    <div class="form-group"><label for="ct_tipo">Tipo</label>
+                        <select id="ct_tipo" onchange="ctEtiquetaCantidad()"><option value="COTEJO">COTEJO</option><option value="EXPEDICIÓN">EXPEDICIÓN</option></select></div>
+                    <div class="form-group" style="width:120px;"><label for="ct_pags">Páginas</label><input type="number" id="ct_pags" min="0" step="1" value="1"></div>
+                    <div class="form-group" style="width:150px;"><label for="ct_cant" id="ct_cant_label">Tantos (copias)</label><input type="number" id="ct_cant" min="0" step="1" value="1"></div>
+                    <button class="btn btn-add" onclick="ctAgregar()">➕ Agregar documento</button>
+                    <button class="btn btn-sec" onclick="ctLimpiar()">🧹 Limpiar todo</button>
+                </div>
+                <div id="ct_previa"><p class="ct-nota">Agregue documentos para ver los totales.</p></div>
+                <button class="btn btn-calc" style="width:100%; margin-top:15px;" onclick="ctGenerar()">📄 Generar cotización (PDF)</button>
+                <div id="ct_resultado"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= PESTAÑA ÓRDENES DE TRABAJO ================= -->
+    <section id="vista_ordenes" class="vista no-print">
+        <div class="ct-aviso error" id="ot_sin_escritorio" style="display:none;">Los cotejos y las órdenes de trabajo guardan PDF en su computadora, por eso solo funcionan dentro del programa de escritorio (Cotizador_Pro.exe o <code>python app.py</code>), no en el navegador.</div>
+        <div class="card ct-usuario" style="display:none;">
+            <h3 style="margin-top:0;">👤 ¿Quién elabora?</h3>
+            <p class="ct-nota" style="margin-top:0;">Escriba su nombre completo. Aparece en los PDF de cotización y de órdenes, y en el nombre de los archivos.</p>
+            <div class="ct-fila">
+                <div class="form-group" style="flex:1;"><input type="text" class="ct-usuario-input" placeholder="Nombre completo"></div>
+                <button class="btn btn-add" onclick="ctFijarUsuario(this)">Continuar</button>
+            </div>
+        </div>
+        <div class="ct-contenido" style="display:none;">
+            <div class="ct-aviso" id="ot_membrete" style="display:none;"></div>
+            <div class="card">
+                <div class="ct-barra"><b>👤 Usuario:</b> <span class="ct-usuario-nombre"></span> <button class="btn btn-sec" onclick="ctCambiarUsuario()">Cambiar</button></div>
+                <div class="ct-barra"><b>📁 Carpeta de Órdenes de trabajo:</b> <code id="ot_carpeta">—</code></div>
+                <div class="ct-barra">
+                    <button class="btn btn-sec" onclick="ctCarpeta('ordenes','escritorio')">Usar Escritorio\Órdenes de trabajo</button>
+                    <button class="btn btn-sec" onclick="ctCarpeta('ordenes','elegir')">Cambiar carpeta…</button>
+                    <button class="btn btn-sec" onclick="ctAbrirCarpeta('ordenes')">📂 Abrir carpeta del mes</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3 style="margin-top:0;">PDF de cotización (captura los datos de cada uno)</h3>
+                <div class="ct-fila">
+                    <button class="btn btn-add" onclick="otElegirPdfs()">📎 Seleccionar PDF(s) de cotización…</button>
+                    <button class="btn btn-sec" onclick="otLimpiar()">🧹 Quitar todos</button>
+                </div>
+                <div id="ot_filas"><p class="ct-nota">Seleccione los PDF que generó en la pestaña Cotejos (o use “Pasar a Órdenes de trabajo” al generar una cotización).</p></div>
+                <div class="toggle-box" style="margin-top:15px;">
+                    <label><input type="checkbox" id="ot_reexp"> Tratar EXPEDICIÓN como REEXPEDICIÓN</label>
+                    <label><input type="checkbox" id="ot_imprimir"> Imprimir al finalizar</label>
+                </div>
+                <div class="ct-fila">
+                    <button class="btn btn-calc" onclick="otGenerar()">📋 Generar órdenes</button>
+                    <button class="btn btn-sec" onclick="otImprimirUltimas()">🖨️ Imprimir últimas generadas</button>
+                </div>
+                <div id="ot_resultado"></div>
+            </div>
+        </div>
+    </section>
 </div>
 
 <script>
@@ -308,15 +437,6 @@
     // =========================
     // 2. Funciones Lógicas
     // =========================
-    // Abre el Cotejador (cotejos + órdenes de trabajo) en su propia ventana.
-    // Solo funciona dentro del programa de escritorio (app.py), no en Chrome.
-    function abrirCotejador() {
-        if (!(window.pywebview && window.pywebview.api && window.pywebview.api.abrir_cotejador)) {
-            alert("El Cotejador solo se abre desde el programa de escritorio (Cotizador_Pro.exe o 'python app.py').");
-            return;
-        }
-        window.pywebview.api.abrir_cotejador().then(r => { if (r && !r.ok) alert(r.mensaje); });
-    }
     // ----- Versiones de tablas -----
     function llenarSelectorVersiones() {
         const sel = document.getElementById('ver_select'), hoy = hoyISO(), vigente = versionPorFecha(hoy);
@@ -797,6 +917,235 @@
     }
 
     llenarSelectorVersiones();
+</script>
+<script>
+    // =====================================================================
+    // PESTAÑAS COTEJOS Y ÓRDENES DE TRABAJO
+    // Los cálculos de cotejo y los PDF los hace Python (suite-notarial/cotejo_api.py,
+    // que usa cotejo_core.py y ot_core.py) a través de window.pywebview.api.
+    // En un navegador normal no hay pywebview: las pestañas muestran un aviso.
+    // =====================================================================
+    const CT = { estado: null, docs: [], filas: [], turnoPrevia: 0 };
+
+    function ctApi() { return (window.pywebview && window.pywebview.api && window.pywebview.api.estado) ? window.pywebview.api : null; }
+    function ctEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function ctMx(n) { return '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    function ctNombre(ruta) { return String(ruta).split(/[\\/]/).pop(); }
+    async function ctLlamar(metodo, ...args) {
+        const api = ctApi();
+        if (!api) { alert('Esta función solo está disponible en el programa de escritorio.'); return null; }
+        try { return await api[metodo](...args); }
+        catch (e) { alert('Error inesperado en ' + metodo + ':\n' + (e && e.message ? e.message : e)); return null; }
+    }
+
+    function mostrarVista(v) {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('activa', b.dataset.vista === v));
+        document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.id === 'vista_' + v));
+        if (v !== 'isai') ctRefrescar();
+    }
+    window.addEventListener('pywebviewready', () => {
+        if (!document.getElementById('vista_isai').classList.contains('activa')) ctRefrescar();
+    });
+
+    function ctMostrarCapturaUsuario(nombre) {
+        document.querySelectorAll('.ct-contenido').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.ct-usuario').forEach(el => el.style.display = 'block');
+        document.querySelectorAll('.ct-usuario-input').forEach(i => { i.value = nombre || localStorage.getItem('ct_usuario') || ''; });
+        const vis = document.querySelector('.vista.activa .ct-usuario-input');
+        if (vis) vis.focus();
+    }
+    async function ctRefrescar() {
+        const api = ctApi();
+        ['ct_sin_escritorio', 'ot_sin_escritorio'].forEach(id => document.getElementById(id).style.display = api ? 'none' : 'block');
+        if (!api) { document.querySelectorAll('.ct-usuario, .ct-contenido').forEach(el => el.style.display = 'none'); return; }
+        const e = await ctLlamar('estado');
+        if (!e) return;
+        CT.estado = e;
+        if (!e.usuario) { ctMostrarCapturaUsuario(''); return; }
+        document.querySelectorAll('.ct-usuario').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.ct-contenido').forEach(el => el.style.display = 'block');
+        document.querySelectorAll('.ct-usuario-nombre').forEach(el => el.textContent = e.usuario);
+        document.getElementById('ct_carpeta').textContent = e.carpeta_cotizaciones || 'Sin configurar: elija una opción abajo';
+        document.getElementById('ot_carpeta').textContent = e.carpeta_ordenes || 'Sin configurar: elija una opción abajo';
+        document.getElementById('ct_tarifa_desemp').textContent = ctMx(e.tarifa_desempaste);
+        const mem = document.getElementById('ot_membrete');
+        mem.style.display = e.membrete_ok ? 'none' : 'block';
+        mem.textContent = `⚠️ No se encontró ${e.membrete} junto al programa: las órdenes se generarán sin membrete.`;
+    }
+    async function ctFijarUsuario(btn) {
+        const input = btn.closest('.ct-usuario').querySelector('.ct-usuario-input');
+        const r = await ctLlamar('fijar_usuario', input.value);
+        if (!r) return;
+        if (!r.ok) { alert(r.error); input.focus(); return; }
+        localStorage.setItem('ct_usuario', r.usuario);
+        ctRefrescar();
+    }
+    function ctCambiarUsuario() { ctMostrarCapturaUsuario(CT.estado ? CT.estado.usuario : ''); }
+
+    async function ctCarpeta(tipo, modo) {
+        const r = await ctLlamar('configurar_carpeta', tipo, modo);
+        if (!r || r.cancelado) return;
+        if (!r.ok) { alert(r.error); return; }
+        ctRefrescar();
+    }
+    async function ctAbrirCarpeta(tipo) {
+        const r = await ctLlamar('abrir_carpeta', tipo);
+        if (r && !r.ok) alert(r.error);
+    }
+
+    // ----- Cotejos -----
+    function ctEtiquetaCantidad() {
+        document.getElementById('ct_cant_label').textContent =
+            document.getElementById('ct_tipo').value === 'COTEJO' ? 'Tantos (copias)' : 'Testimonios';
+    }
+    function ctEntero(id) {
+        const t = document.getElementById(id).value.trim();
+        return /^\d+$/.test(t) ? parseInt(t, 10) : null;
+    }
+    function ctAgregar() {
+        const pags = ctEntero('ct_pags'), cant = ctEntero('ct_cant');
+        if (pags === null || cant === null) { alert('Páginas y cantidad deben ser enteros mayores o iguales a 0.'); return; }
+        CT.docs.push({ tipo: document.getElementById('ct_tipo').value, paginas: pags, cantidad: cant });
+        document.getElementById('ct_resultado').innerHTML = '';
+        ctPrevia();
+    }
+    function ctQuitar(i) { CT.docs.splice(i, 1); ctPrevia(); }
+    function ctLimpiar() {
+        CT.docs = [];
+        document.getElementById('ct_desc').value = 0;
+        document.getElementById('ct_desemp').value = 0;
+        document.getElementById('ct_pm').checked = false;
+        document.getElementById('ct_resultado').innerHTML = '';
+        ctPrevia();
+    }
+    function ctOpciones() {
+        return [document.getElementById('ct_pm').checked,
+                document.getElementById('ct_desc').value.trim() || '0',
+                document.getElementById('ct_desemp').value.trim() || '0'];
+    }
+    async function ctPrevia() {
+        const div = document.getElementById('ct_previa');
+        const [pm, desc, desemp] = ctOpciones();
+        if (!CT.docs.length && Number(desemp) === 0) { div.innerHTML = '<p class="ct-nota">Agregue documentos para ver los totales.</p>'; return; }
+        const api = ctApi();
+        if (!api) return;
+        const turno = ++CT.turnoPrevia;
+        let r;
+        try { r = await api.cotejo_calcular(CT.docs, pm, desc, desemp); } catch (e) { r = { ok: false, error: String(e) }; }
+        if (turno !== CT.turnoPrevia) return;   // llegó una respuesta más nueva
+        if (!r.ok) { div.innerHTML = `<div class="ct-aviso error" style="margin-top:12px;">${ctEsc(r.error)}</div>`; return; }
+        const filas = r.resultados.map(x => {
+            const quitar = x.tipo === 'DESEMPASTE'
+                ? `<button onclick="document.getElementById('ct_desemp').value=0; ctPrevia();">✕</button>`
+                : `<button onclick="ctQuitar(${x.doc_num - 1})">✕</button>`;
+            return `<tr><td>${x.doc_num}</td><td>${ctEsc(x.tipo)}</td><td class="text-right">${x.paginas}</td><td class="text-right">${x.cantidad}</td>
+                <td class="text-right">${ctMx(x.subtotal)}</td><td class="text-right">${ctMx(x.iva)}</td><td class="text-right">${ctMx(x.total)}</td>
+                ${pm ? `<td class="text-right">${ctMx(x.ret_iva)}</td><td class="text-right">${ctMx(x.ret_isr)}</td>` : ''}
+                <td class="text-right">${ctMx(x.neto)}</td><td>${quitar}</td></tr>`;
+        }).join('');
+        const t = r.totales;
+        div.innerHTML = `<table class="ct-tabla">
+            <thead><tr><th>#</th><th>Concepto</th><th class="text-right">Págs.</th><th class="text-right">Cant.</th><th class="text-right">Subtotal</th><th class="text-right">IVA</th><th class="text-right">Total</th>
+            ${pm ? '<th class="text-right">Ret. IVA</th><th class="text-right">Ret. ISR</th>' : ''}<th class="text-right">Neto</th><th></th></tr></thead>
+            <tbody>${filas}</tbody>
+            <tfoot><tr><td colspan="4">TOTALES</td><td class="text-right">${ctMx(t.subtotal)}</td><td class="text-right">${ctMx(t.iva)}</td><td class="text-right">${ctMx(t.total)}</td>
+            ${pm ? `<td class="text-right">${ctMx(t.ret_iva)}</td><td class="text-right">${ctMx(t.ret_isr)}</td>` : ''}<td class="text-right">${ctMx(t.neto)}</td><td></td></tr></tfoot>
+        </table>
+        ${r.descuento > 0 ? `<p class="ct-nota">Honorarios sin descuento: ${ctMx(t.bruto)} · descuento aplicado: ${r.descuento}% (antes de IVA).</p>` : ''}`;
+    }
+    async function ctGenerar() {
+        const [pm, desc, desemp] = ctOpciones();
+        const r = await ctLlamar('cotejo_generar', CT.docs, pm, desc, desemp);
+        if (!r) return;
+        if (!r.ok) { alert(r.error); return; }
+        CT.ultimoPdf = r.ruta;
+        const ruta = JSON.stringify(r.ruta).replace(/"/g, '&quot;');
+        document.getElementById('ct_resultado').innerHTML = `<div class="ct-resultado">
+            <b>✅ Cotización generada</b> — neto ${ctMx(r.totales.neto)}<br><span class="ct-nota">PDF guardado en:</span><br><code>${ctEsc(r.ruta)}</code>
+            <div class="ct-barra" style="margin-top:10px;">
+                <button class="btn btn-sec" onclick="ctAbrirPdf(${ruta})">📄 Abrir PDF</button>
+                <button class="btn btn-sec" onclick="ctImprimir([${ruta}])">🖨️ Imprimir</button>
+                <button class="btn btn-morado" onclick="ctPasarAOrdenes(${ruta})">📋 Pasar a Órdenes de trabajo</button>
+                <button class="btn btn-sec" onclick="ctLimpiar()">🆕 Nueva cotización</button>
+            </div></div>`;
+    }
+    async function ctAbrirPdf(ruta) {
+        const r = await ctLlamar('abrir_pdf', ruta);
+        if (r && !r.ok) alert(r.error);
+    }
+    async function ctImprimir(rutas) {
+        const r = await ctLlamar('imprimir_pdfs', rutas);
+        if (!r) return;
+        if (!r.ok) { alert(r.error); return; }
+        const partes = [];
+        if (r.enviados) partes.push(`${r.enviados} enviado(s) a la impresora predeterminada.`);
+        if (r.abiertos) partes.push(`${r.abiertos} abierto(s) para imprimir manualmente (Ctrl+P).`);
+        alert(partes.join('\n') || 'No se pudo imprimir ni abrir el PDF.');
+    }
+    function ctPasarAOrdenes(ruta) { otAgregarPdfs([ruta]); mostrarVista('ordenes'); }
+
+    // ----- Órdenes de trabajo -----
+    function otAgregarPdfs(rutas) {
+        rutas.forEach(p => {
+            if (!CT.filas.some(f => f.pdf === p))
+                CT.filas.push({ pdf: p, compareciente: '', otorgante: '', factura: false, rfc: '', descOn: false, descuento: '', detalle: '' });
+        });
+        document.getElementById('ot_resultado').innerHTML = '';
+        otPintar();
+    }
+    async function otElegirPdfs() {
+        const r = await ctLlamar('ordenes_elegir_pdfs');
+        if (!r) return;
+        if (!r.ok) { alert(r.error); return; }
+        otAgregarPdfs(r.rutas);
+    }
+    function otLimpiar() { CT.filas = []; document.getElementById('ot_resultado').innerHTML = ''; otPintar(); }
+    function otQuitar(i) { CT.filas.splice(i, 1); otPintar(); }
+    function otCampo(i, campo, valor) {
+        CT.filas[i][campo] = valor;
+        if (campo === 'factura' || campo === 'descOn') otPintar();
+    }
+    function otPintar() {
+        const div = document.getElementById('ot_filas');
+        if (!CT.filas.length) { div.innerHTML = '<p class="ct-nota">Seleccione los PDF que generó en la pestaña Cotejos (o use “Pasar a Órdenes de trabajo” al generar una cotización).</p>'; return; }
+        const inp = (i, campo, ph) => `<input type="text" value="${ctEsc(CT.filas[i][campo])}" placeholder="${ph}" oninput="otCampo(${i},'${campo}',this.value)">`;
+        div.innerHTML = `<table class="ct-tabla ct-ord"><thead><tr><th>PDF</th><th>Compareciente / Solicitante</th><th>Titular / Otorgante</th><th>Factura</th><th>RFC (si factura)</th><th>Desc. %</th><th>Detalle (qué se coteja / reexpide)</th><th></th></tr></thead><tbody>` +
+            CT.filas.map((f, i) => `<tr>
+                <td title="${ctEsc(f.pdf)}">${ctEsc(ctNombre(f.pdf))}</td>
+                <td>${inp(i, 'compareciente', 'Nombre')}</td>
+                <td>${inp(i, 'otorgante', 'Nombre')}</td>
+                <td><input type="checkbox" ${f.factura ? 'checked' : ''} onchange="otCampo(${i},'factura',this.checked)"></td>
+                <td>${f.factura ? inp(i, 'rfc', 'RFC') : '<span class="ct-nota">—</span>'}</td>
+                <td style="white-space:nowrap;"><input type="checkbox" ${f.descOn ? 'checked' : ''} onchange="otCampo(${i},'descOn',this.checked)">
+                    ${f.descOn ? `<input type="number" min="0" max="100" step="0.01" style="width:70px;" value="${ctEsc(f.descuento)}" oninput="otCampo(${i},'descuento',this.value)">` : ''}</td>
+                <td>${inp(i, 'detalle', 'Ej. cotejo de escritura 1234')}</td>
+                <td><button onclick="otQuitar(${i})">✕</button></td></tr>`).join('') + '</tbody></table>';
+    }
+    async function otGenerar() {
+        if (!CT.filas.length) { alert('No ha seleccionado PDFs de cotización.'); return; }
+        for (const f of CT.filas) {
+            if (f.descOn && !String(f.descuento).trim()) { alert(`Activó el descuento en ${ctNombre(f.pdf)} pero no escribió el porcentaje.`); return; }
+        }
+        const filas = CT.filas.map(f => ({ pdf: f.pdf, compareciente: f.compareciente, otorgante: f.otorgante, factura: f.factura,
+            rfc: f.factura ? f.rfc : '', descuento: f.descOn ? String(f.descuento).trim() : null, detalle: f.detalle }));
+        const div = document.getElementById('ot_resultado');
+        div.innerHTML = '<p class="ct-nota">Generando…</p>';
+        const r = await ctLlamar('ordenes_generar', filas, document.getElementById('ot_reexp').checked);
+        if (!r) { div.innerHTML = ''; return; }
+        if (!r.ok) { div.innerHTML = ''; alert(r.error); return; }
+        div.innerHTML = `<div class="ct-resultado"><b>Listo.</b> Éxitos: ${r.exitos} · Con errores: ${r.errores}<ul>` +
+            r.resultados.map(x => x.ok
+                ? `<li>✅ ${ctEsc(ctNombre(x.pdf))} → <code>${ctEsc(x.salida)}</code>${x.fecha_prevista ? ` (entrega prevista ${ctEsc(x.fecha_prevista)})` : ''}</li>`
+                : `<li>❌ ${ctEsc(ctNombre(x.pdf))}: ${ctEsc(x.errores.join(' '))}</li>`).join('') + '</ul></div>';
+        if (document.getElementById('ot_imprimir').checked && r.exitos)
+            ctImprimir(r.resultados.filter(x => x.ok).map(x => x.salida));
+    }
+    async function otImprimirUltimas() {
+        const r = await ctLlamar('ordenes_imprimir_ultimas');
+        if (!r) return;
+        if (!r.ok) { alert(r.error); return; }
+        alert([r.enviados ? `${r.enviados} enviada(s) a la impresora predeterminada.` : '', r.abiertos ? `${r.abiertos} abierta(s) para imprimir manualmente (Ctrl+P).` : ''].filter(Boolean).join('\n') || 'No se pudo imprimir.');
+    }
 </script>
 
 </body>

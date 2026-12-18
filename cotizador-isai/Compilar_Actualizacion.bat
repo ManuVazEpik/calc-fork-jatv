@@ -4,7 +4,7 @@ REM Trabajar siempre desde la carpeta del .bat (cotizador-isai), aunque se ejecu
 cd /d "%~dp0"
 title Compilador - Cotizador Notarial 116
 echo ============================================================
-echo   COMPILANDO COTIZADOR NOTARIAL 116 (Cotizador ISAI + Cotejador)
+echo   COMPILANDO COTIZADOR NOTARIAL 116 (Cotizador ISAI + Cotejos + Ordenes)
 echo ============================================================
 echo.
 

@@ -1,0 +1,9 @@
+Interfaz anterior del Cotejador (Tkinter, ventana propia).
+
+Desde la v8.2 del Cotizador, los cotejos y las órdenes de trabajo son pestañas
+de la misma ventana (cotizador-isai/Cotizador_ISAI.html), y la página llama a
+suite-notarial/cotejo_api.py. Estos tres archivos ya no se usan ni se compilan;
+se guardan solo como referencia.
+
+Para volver a abrirlos habría que copiarlos de regreso a suite-notarial/
+(importan cotejo_core y ot_core de esa carpeta) y ejecutar: python notaria_app.py
