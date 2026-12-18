@@ -2,7 +2,7 @@
 """
 COTIZADOR NOTARIAL 116 - Programa principal (un solo .exe).
 
-- Sin argumentos: abre el Cotizador de ISAI (Calculos_2026.html en pywebview).
+- Sin argumentos: abre el Cotizador de ISAI (Cotizador_ISAI.html en pywebview).
 - Con --cotejador: abre el Cotejador (Suite de cotejos + órdenes de trabajo, Tkinter).
 
 El botón "Cotejos y Órdenes de Trabajo" del cotizador llama a Api.abrir_cotejador(),
@@ -16,7 +16,7 @@ import sys
 
 # Nombre del HTML que se incrusta en el .exe. Debe coincidir EXACTAMENTE con el
 # archivo en disco y con la entrada 'datas' de Cotizador_Pro.spec.
-HTML = 'Calculos_2026.html'
+HTML = 'Cotizador_ISAI.html'
 
 ARG_COTEJADOR = '--cotejador'
 

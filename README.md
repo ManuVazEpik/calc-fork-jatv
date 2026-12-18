@@ -8,7 +8,7 @@ Es **un solo programa, `Cotizador_Pro.exe`**. Abre el cotizador de ISAI y, desde
 
 | Carpeta | Qué contiene | Tecnología | Manual |
 |---|---|---|---|
-| `cotizador-isai/` | **Programa principal.** Cotizador de compraventas y adjudicaciones (ISAI, derechos del RPP, avalúo, honorarios, modo banco; tarifas CDMX 2026), más `app.py` (arranque de los dos modos), el `.spec` y el compilador. | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
+| `cotizador-isai/` | **Programa principal.** Cotizador de compraventas y adjudicaciones (ISAI, derechos del RPP, avalúo, honorarios, modo banco; tablas CDMX 2026 y 2027 por vigencia), más `app.py` (arranque de los dos modos), el `.spec` y el compilador. | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
 | `suite-notarial/` | **Cotejador.** Cotiza cotejos y copias certificadas, y convierte la cotización en orden de trabajo membretada. Incluye `Membrete.pdf` y `Dias_Inhabiles.txt`. | Python + Tkinter | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
 | `archivo/` | Versiones anteriores (v7.5) y manuales obsoletos. No se usan ni se compilan. | — | — |
 
@@ -21,7 +21,7 @@ python app.py
 ```
 
 `python app.py --cotejador` abre directo el Cotejador. Para probar solo el cotizador de ISAI basta con abrir
-`cotizador-isai/Calculos_2026.html` en Chrome (ahí el botón del Cotejador solo muestra un aviso).
+`cotizador-isai/Cotizador_ISAI.html` en Chrome (ahí el botón del Cotejador solo muestra un aviso).
 
 ## Cómo compilar
 

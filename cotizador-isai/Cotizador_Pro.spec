@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # Receta de compilación del programa UNIFICADO:
-#   Cotizador de ISAI (app.py + Calculos_2026.html) + Cotejador (../suite-notarial).
+#   Cotizador de ISAI (app.py + Cotizador_ISAI.html) + Cotejador (../suite-notarial).
 # Modo carpeta (onedir): el Cotejador necesita sus archivos editables junto al .exe
 # (Membrete.pdf, Dias_Inhabiles.txt, config_ruta.txt, OT_config.txt).
 # Compilar con Compilar_Actualizacion.bat (copia esos archivos al terminar).
@@ -12,7 +12,7 @@ a = Analysis(
     pathex=[COTEJADOR],   # para que PyInstaller encuentre notaria_app y sus módulos
     binaries=[],
     datas=[
-        ('Calculos_2026.html', '.'),
+        ('Cotizador_ISAI.html', '.'),
         (COTEJADOR + '/icono.ico', '.'),   # ícono de la ventana del Cotejador
     ],
     # app.py importa el cotejador dentro de una función: se declaran explícitamente

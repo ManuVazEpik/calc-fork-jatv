@@ -1,7 +1,7 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 7.6 (30 de octubre de 2026)
-**Archivo HTML:** `Calculos_2026.html` — Compraventa y Adjudicación en un solo archivo, con pestañas.
+**Versión:** 8.0 (18 de diciembre de 2026)
+**Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
 
@@ -13,7 +13,7 @@
 
 | Archivo | Qué es |
 |---|---|
-| `Calculos_2026.html` | El núcleo. Contiene la interfaz (CSS), el bloque **0. PERFILES** (lo único que distingue Compraventa de Adjudicación), las tablas arancelarias compartidas, el motor matemático (`calcular()`), el lector CSV y la impresión a PDF. Se abre directamente en Chrome para pruebas o ediciones. |
+| `Cotizador_ISAI.html` | El núcleo. Contiene la interfaz (CSS), el bloque **0. PERFILES** (textos de cada pestaña), el bloque **1. TABLAS POR VIGENCIA** (todas las tablas de cada año, incluidas las anteriores), el motor matemático (`calcular()`), el lector CSV y la impresión a PDF. Se abre directamente en Chrome para pruebas o ediciones. |
 | `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. También arranca el Cotejador (`--cotejador`, ver sección 6). No contiene validación de licencia (ver sección 11). |
 | `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y el Cotejador empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
 | `respaldo_v7.5/` | Carpeta sugerida para conservar `Calculos_2026.html` v7.5, `Adjudicacion.html`, `app2.py`, `Read_Me.txt` y `README_Adjudicacion.md`. Ya no se usan ni se compilan. |
@@ -28,35 +28,51 @@ Un solo motor con dos **perfiles**. La pestaña activa decide qué reglas de con
 - Las filas cargadas desde CSV toman el perfil de la pestaña activa al momento de subir el archivo.
 - Todo lo demás es común a ambas pestañas: tablas de ISAI, derechos y honorarios, modo banco, servicios complementarios, avalúo (3 ‰ o GDC 2 ‰), lector CSV, impresión y selección de firmante.
 
-### Reglas vigentes (2026) — operan únicamente con ⚖️ *Calcular con Jornada Notarial* marcada
+### Tablas por vigencia
 
-**Compraventa**
+Todas las cifras que cambian con el tiempo (ISAI, derechos del RPP, reducciones de la Jornada, tope de avalúo, honorarios) viven en **versiones con fecha de inicio y fin**. Las versiones anteriores **no se borran**: quedan para consultas y para recotizar operaciones de su época.
 
-| Valor catastral | Reducción de ISAI y Derechos RPP | Avalúo |
+- Arriba del formulario, **📅 Tablas a aplicar** elige la versión. Al abrir el programa se selecciona sola la que cubre la fecha de hoy. Si ninguna la cubre, toma la más reciente y avisa en rojo que está vencida.
+- Cada operación **guarda la versión** con la que se agregó a la cola, igual que guarda su pestaña. Una misma corrida puede mezclar versiones; cada reporte imprime "Tablas aplicadas: …".
+- **📚 Consultar tablas** muestra todas las tablas de la versión elegida y, para 2027, los derechos y costos de referencia: certificados, AGN, SEDUVI, predial y agua, apostilla y multas.
+
+| Versión | Vigencia | Contenido | Pendiente |
+|---|---|---|---|
+| `2026` | 01/01/2026 – 31/12/2026 | Tablas 2026 originales del programa | — |
+| `2027-01` | 01/01/2027 – 31/01/2027 | Tarifa ISAI 2027; Jornada Notarial 2027 (art. 275 Bis) con nuevo tramo de 10 %; Programa de Sucesiones 2027 (art. 275 Ter); derechos del RPP "Tabla 1", vigente solo en enero | Honorarios y modo banco siguen con el **Arancel 2026**. Los derechos del RPP cambian el **1 de febrero de 2027** con la nueva UMA: hace falta la "Tabla 2" para crear la versión `2027-02`. |
+
+### Reglas de reducción y avalúo — solo con ⚖️ *Calcular con Jornada Notarial* marcada
+
+**Compraventa (Jornada Notarial)**
+
+| Valor catastral 2026 | Valor catastral 2027 | Reducción de ISAI y Derechos RPP |
 |---|---|---|
-| Hasta $465,580.00 | 60 % | No se pide |
-| $465,580.01 – $931,158.00 | 40 % | No se pide |
-| $931,158.01 – $1,396,737.00 | 30 % | No se pide |
-| $1,396,737.01 – $1,706,311.00 | 20 % | **Se pide** (el tope sin avalúo es $1,396,737.00, menor que el tope de condonación) |
-| Desde $1,706,311.01 | Sin condonación | Se pide |
+| Hasta $465,580.00 | Hasta $483,132.00 | 60 % |
+| $465,580.01 – $931,158.00 | $483,132.01 – $966,263.00 | 40 % |
+| $931,158.01 – $1,396,737.00 | $966,263.01 – $1,449,394.00 | 30 % |
+| $1,396,737.01 – $1,706,311.00 | $1,449,394.01 – $1,770,639.00 | 20 % |
+| — | $1,770,639.01 – $2,508,403.00 | 10 % (nuevo en 2027) |
+| Desde $1,706,311.01 | Desde $2,508,403.01 | Sin reducción |
 
-**Adjudicación**
+Avalúo: se pide con catastral **mayor a** $1,396,737.00 (2026) o $1,449,394.00 (2027). El documento 2027 lo llama "avalúo para fines estadísticos" para el tramo de $1,449,394.00 a $1,770,639.00.
 
-| Valor catastral | Reducción de ISAI y Derechos RPP | Avalúo |
+**Adjudicación (Programa de Sucesiones)**
+
+| Valor catastral 2026 | Valor catastral 2027 | Reducción |
 |---|---|---|
-| Hasta $2,417,272.00 | 80 % | No se pide |
-| $2,417,272.01 – $2,843,849.00 | 40 % | No se pide |
-| Desde $2,843,849.01 | Sin condonación | Se pide |
+| Hasta $2,417,272.00 | Hasta $2,508,403.00 | 80 % |
+| $2,417,272.01 – $2,843,849.00 | $2,508,403.01 – $2,951,062.00 | 40 % |
+| Desde $2,843,849.01 | Desde $2,951,062.01 | Sin reducción; se pide avalúo |
 
-Con la casilla de Jornada **desmarcada**, ambas pestañas se comportan igual: sin condonación, base de impuestos = mayor entre operación y catastral, y avalúo siempre (salvo en modo banco, donde depende de *Calcular Avalúo en Banco*).
+Con la casilla de Jornada **desmarcada**, ambas pestañas se comportan igual: sin reducción, base de impuestos = mayor entre operación y catastral, y avalúo siempre (salvo en modo banco, donde depende de *Calcular Avalúo en Banco*).
 
-Fundamento legal (anotar el instrumento y su fecha de publicación cada vez que se actualice): ______________________________
+Fundamento: ISAI art. 113, derechos del RPP art. 196, Jornada Notarial art. 275 Bis y Programa de Sucesiones art. 275 Ter del Código Fiscal de la Ciudad de México. Cada versión anota su fuente en el campo `fuente`, y el programa la muestra bajo el selector.
 
 ---
 
 ## 3. Cómo funciona el motor (`calcular()`)
 
-1. **Perfil.** `P = PERFILES[c.perfil]`: las reglas de la pestaña con la que se agregó la operación. Si una operación llegara sin perfil, el motor falla visiblemente (consola F12) en lugar de calcular con reglas equivocadas.
+1. **Versión y perfil.** `V = TABLAS[c.ver]` es la versión de tablas con la que se agregó la operación, y `P = V.COND[c.perfil]` las reglas de su pestaña en esa versión. Si una operación llegara sin versión válida, el motor falla visiblemente (consola F12) en lugar de calcular con tablas equivocadas.
 2. **Base máxima** `max_base = max(operación, catastral)`. Es la base de los honorarios y del avalúo.
 3. **Condonación.** Si la Jornada está marcada y el catastral está entre $0.01 y `P.TOPE_CONDONACION`, se busca el tramo en `P.TABLA_COND` y se toma su porcentaje. En ese caso la **base de ISAI y Derechos es el valor catastral**, no la base máxima. (Regla de oro de la Fase 3: con Jornada, el ancla cambia al catastral.)
 4. **ISAI** = cuota fija + excedente × tasa, según `TABLA_ISAI` sobre la base del punto 3, menos el porcentaje de condonación.
@@ -70,75 +86,49 @@ Fundamento legal (anotar el instrumento y su fecha de publicación cada vez que 
 
 ## 4. Dónde se actualizan las cifras
 
-### 4.1 Bloque `0. PERFILES` — condonación y avalúo por pestaña
+Todo está en el bloque **`1. TABLAS POR VIGENCIA`** de `Cotizador_ISAI.html`, en la lista `VERSIONES_TABLAS`. Cada versión tiene:
 
-Abrir `Calculos_2026.html` en un editor de texto (Bloc de notas, VS Code) y buscar `0. PERFILES`:
-
-```js
-const PERFILES = {
-    compraventa: {
-        tipoDefault: 'Compraventa, Donacion, Credito, etc.',
-        TABLA_COND: [[0.01, 465580.00, 0.60], [465580.01, 931158.00, 0.40], [931158.01, 1396737.00, 0.30], [1396737.01, 1706311.00, 0.20]],
-        TOPE_SIN_AVALUO: 1396737.00
-    },
-    adjudicacion: {
-        tipoDefault: 'Adjudicación',
-        TABLA_COND: [[0.01, 2417272.00, 0.80], [2417272.01, 2843849.00, 0.40]],
-        TOPE_SIN_AVALUO: 2843849.00
-    }
-};
-for (const p of Object.values(PERFILES)) p.TOPE_CONDONACION = p.TABLA_COND[p.TABLA_COND.length - 1][1];
-```
-
-| Campo | Qué controla | Cómo se edita |
-|---|---|---|
-| `TABLA_COND` | Tramos de reducción. Cada tramo es `[desde, hasta, porcentaje]`. | Cambiar cifras o agregar/quitar tramos. |
-| `TOPE_SIN_AVALUO` | Hasta qué catastral no se pide avalúo (con Jornada marcada). | Cambiar la cifra. Es independiente del tope de condonación: en Compraventa no coinciden. |
-| `TOPE_CONDONACION` | Hasta qué catastral aplica la condonación. | **No se edita**: se calcula solo con el `hasta` del último tramo. |
-| `tipoDefault` | Texto que aparece en *Tipo de Operación* al elegir la pestaña. | Cambiar el texto entre comillas. |
-
-No hay ninguna otra cifra de condonación o de avalúo en el archivo.
-
-### 4.2 Sección `1. Tablas Arancelarias` — compartidas por las dos pestañas
-
-| Tabla / cifra | Contenido |
+| Campo | Contenido |
 |---|---|
-| `TABLA_ISAI` | Tarifa del ISAI: límite inferior, superior, cuota fija, tasa sobre el excedente. |
-| `TABLA_DER` | Derechos de inscripción en el RPP por rango de valor. |
-| `TABLA_HON` | Arancel de honorarios (sin banco), con factor 1.18. |
-| `TABLA_CRED` | Honorarios de operación y de crédito en modo banco, con factor 1.35 y tope de $105,000.00. |
-| Cifras fijas en `calcular()` | Erogaciones $16,000.00; avalúo (3 al millar, o 2 con GDC; + IVA + $2,125.00). |
-| Cifras fijas en `calcular()` y `on_calc()` | Servicios complementarios bancarios: $2,840 + $2,642 + $1,002 + $2,900 + $1,905 + $1,475 = $12,764.00. Si cambia un rubro hay que editarlo en **los dos lugares** (la suma del motor y la fila del PDF). |
+| `id`, `nombre` | Identificador interno (`'2027-01'`) y texto que ve el usuario (`'2027 (enero)'`). |
+| `desde`, `hasta` | Vigencia en formato `AAAA-MM-DD`. Con ellas se elige la versión del día. |
+| `fuente`, `pendientes` | Texto que se muestra bajo el selector: de dónde salen las cifras y qué falta. |
+| `ISAI` | `[lím. inferior, lím. superior, cuota fija, factor]` — art. 113. |
+| `DER` | `[lím. inferior, lím. superior, cuota]` — derechos del RPP, art. 196. |
+| `COND.compraventa`, `COND.adjudicacion` | `TABLA_COND: [desde, hasta, % (0.60 = 60 %)]` y `TOPE_SIN_AVALUO`. `TOPE_CONDONACION` se calcula solo con el último tramo. |
+| `HON` | Arancel de honorarios `[inf, sup, cuota fija, factor]`; el motor lo multiplica por 1.18. Hoy ambas versiones usan `HON_2026`. |
+| `CRED` | Arancel de operaciones con crédito (modo banco). Hoy ambas versiones usan `CRED_2026`. |
+| `OTROS` | Derechos de referencia que solo se consultan: `[dependencia, artículo, concepto, costo]`. |
 
-### 4.3 Firmantes del PDF
+Siguen fijas en `calcular()` y `on_calc()` las cifras internas de la notaría: erogaciones $16,000.00; avalúo a 3 ‰ (2 ‰ con GDC) + IVA + $2,125.00; factores 1.18 y 1.35; tope de $105,000.00; y servicios complementarios bancarios por $12,764.00. Si cambia un rubro bancario, se edita en **los dos lugares**: la suma del motor y la fila del PDF.
+
+### 4.1 Firmantes del PDF
 
 En `imprimirConFirma()`: nombres de las opciones 1 y 2 y el texto del `prompt`. El nombre por defecto aparece además en el `<span class="firma-dinamica">` de la plantilla del reporte.
 
 ---
 
-## 5. Actualización anual paso a paso
+## 5. Cómo agregar una versión nueva de tablas
 
-1. **Respaldar** el archivo actual (p. ej. copiarlo a `respaldo_v7.6/`) antes de tocarlo.
-2. Abrir `Calculos_2026.html` en el editor y localizar el bloque `0. PERFILES`.
-3. **Editar los tramos** de `TABLA_COND` del perfil que cambió (o de ambos):
-   - Números **sin comas ni signo de pesos** y con **punto decimal**: `2843849.00`, no `$2,843,849.00`.
-   - El porcentaje va como decimal: `0.80` = 80 %, `0.40` = 40 %, `0.30` = 30 %.
-   - El `desde` de cada tramo es el centavo siguiente al `hasta` del tramo anterior (`2417272.00` → `2417272.01`).
-   - Los tramos se separan por comas dentro de los corchetes exteriores. Para agregar un tramo (por ejemplo 20 % hasta $3,200,000.00 en Adjudicación):
-     `TABLA_COND: [[0.01, 2417272.00, 0.80], [2417272.01, 2843849.00, 0.40], [2843849.01, 3200000.00, 0.20]],`
-     `TOPE_CONDONACION` subirá solo a `3200000.00`.
-4. **Editar `TOPE_SIN_AVALUO`** del perfil si cambia el tope para pedir avalúo.
-5. Si cambiaron el Código Fiscal o el arancel, editar las tablas de la sección `1. Tablas Arancelarias` (una sola vez: ya no hay dos archivos).
-6. Actualizar el año/versión en el `<title>`, en el `<h2>` del encabezado y en este README (secciones 2 y 9); anotar el fundamento legal.
-7. **Guardar** en UTF-8 (opción por defecto en VS Code; en Bloc de notas revisar *Guardar como → Codificación*).
-8. **Probar** abriendo `Calculos_2026.html` en el navegador con los casos de la sección 8, **en las dos pestañas**, y confirmar que:
-   - un catastral igual al `hasta` de un tramo recibe ese porcentaje y un centavo más recibe el siguiente;
-   - un catastral igual a `TOPE_SIN_AVALUO` muestra avalúo `$0.00` y un centavo más muestra el avalúo calculado;
-   - un catastral arriba del último tramo muestra la nota "Comercial max. sin condonación";
-   - la casilla *Avalúo GDC* baja el avalúo (2 ‰) sin mover ningún otro renglón.
+**Nunca se edita ni se borra una versión anterior:** se agrega una nueva al final de `VERSIONES_TABLAS`.
+
+1. **Respaldar** `Cotizador_ISAI.html`.
+2. Copiar el bloque `{ id: ..., ... }` de la última versión y pegarlo después de ella, separado por una coma.
+3. Cambiar `id`, `nombre`, `desde`, `hasta`, `fuente` y `pendientes`. Las fechas no deben encimarse con las de otra versión.
+4. Cambiar **solo** las tablas que cambiaron; las demás pueden quedarse igual o apuntar a la misma constante, como `HON: HON_2026`. Ejemplo para febrero de 2027, cuando llegue la Tabla 2 del RPP: copiar `2027-01`, poner `id: '2027-02'`, `desde: '2027-02-01'`, `hasta: '2027-12-31'` y reemplazar solo `DER`.
+5. Reglas de captura:
+   - Números **sin comas ni signo de pesos** y con **punto decimal**: `2508403.00`, no `$2,508,403.00`.
+   - Porcentajes como decimal: `0.80` = 80 %, `0.10` = 10 %.
+   - El `desde` de cada tramo es el centavo siguiente al `hasta` del anterior.
+   - El último límite superior de ISAI y DER es `Infinity`.
+6. Actualizar la versión del programa en el `<title>` y el `<h2>`, y el historial de este README.
+7. **Guardar** en UTF-8.
+8. **Probar** en el navegador: el selector debe mostrar la versión nueva con sus fechas, y *📚 Consultar tablas* debe mostrar las cifras capturadas. Además, con los casos de la sección 8:
+   - un catastral igual al `hasta` de un tramo recibe ese porcentaje, y un centavo más recibe el siguiente;
+   - un catastral igual a `TOPE_SIN_AVALUO` muestra avalúo `$0.00`, y un centavo más muestra el avalúo calculado.
 9. **Recompilar el `.exe`** (sección 6).
 
-Si el navegador muestra la página en blanco o *Generar Reportes* no hace nada, casi siempre falta o sobra una coma o un corchete en `PERFILES`. La consola del navegador (F12 → *Console*) señala la línea exacta.
+Si la página sale en blanco o *Generar Reportes* no hace nada, casi siempre falta o sobra una coma o un corchete en `VERSIONES_TABLAS`. La consola del navegador (F12 → *Console*) señala la línea exacta.
 
 ---
 
@@ -153,21 +143,21 @@ Un solo programa: `Cotizador_Pro.exe`. Desde la unificación incluye también el
    ```
    y luego copiar a mano `..\suite-notarial\Membrete.pdf` y `..\suite-notarial\Dias_Inhabiles.txt` a `dist\Cotizador_Pro\`.
 3. El programa queda en la **carpeta** `dist\Cotizador_Pro\` (modo carpeta, ya no un solo archivo): el Cotejador necesita sus archivos editables junto al `.exe`. Se distribuye la carpeta completa.
-4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v7.6**, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y pulsar 📑 *Cotejos y Órdenes de Trabajo* para confirmar que abre el Cotejador.
+4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v8.0**, que el selector *📅 Tablas a aplicar* muestra la versión del día, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y pulsar 📑 *Cotejos y Órdenes de Trabajo* para confirmar que abre el Cotejador.
 
 **Regla de nombres (los tres deben coincidir letra por letra; Windows ignora mayúsculas pero no acentos):**
 
 | Dónde | Valor |
 |---|---|
-| Nombre del archivo en disco | `Calculos_2026.html` |
-| Entrada `datas` de `Cotizador_Pro.spec` | `Calculos_2026.html` |
-| Constante `HTML` al inicio de `app.py` | `'Calculos_2026.html'` |
+| Nombre del archivo en disco | `Cotizador_ISAI.html` |
+| Entrada `datas` de `Cotizador_Pro.spec` | `Cotizador_ISAI.html` |
+| Constante `HTML` al inicio de `app.py` | `'Cotizador_ISAI.html'` |
 
 Si el nombre del HTML cambia algún día, se cambia en esos tres lugares y en nada más.
 
 **Cómo se abre el Cotejador.** `app.py` tiene dos modos: sin argumentos abre el cotizador; con `--cotejador` abre la ventana del Cotejador (Tkinter). El botón del HTML llama a `Api.abrir_cotejador()`, que relanza el mismo programa con `--cotejador` en un proceso aparte (pywebview y Tkinter no pueden compartir el hilo principal de un mismo proceso). Si el Cotejador ya está abierto, avisa en vez de abrir otro. Abierto en Chrome, el botón solo muestra un aviso.
 
-Para probar sin compilar: `python app.py` abre el cotizador leyendo `Calculos_2026.html` de esta carpeta, y el botón abre el Cotejador desde `../suite-notarial`. También se puede abrir el Cotejador directo con `python app.py --cotejador`.
+Para probar sin compilar: `python app.py` abre el cotizador leyendo `Cotizador_ISAI.html` de esta carpeta, y el botón abre el Cotejador desde `../suite-notarial`. También se puede abrir el Cotejador directo con `python app.py --cotejador`.
 
 ---
 
@@ -175,7 +165,7 @@ Para probar sin compilar: `python app.py` abre el cotizador leyendo `Calculos_20
 
 **A. Captura manual**
 
-1. Elegir la pestaña: 🏠 **Compraventa** o 📜 **Adjudicación**.
+1. Elegir la pestaña: 🏠 **Compraventa** o 📜 **Adjudicación**, y revisar en **📅 Tablas a aplicar** que la versión corresponda a la fecha de firma. Por omisión es la del día.
 2. Llenar Inmueble/Proyecto, Destinatario y Tipo de Operación (se propone un texto según la pestaña; se puede cambiar).
 3. Ingresar Valor de Operación y Valor Catastral (la operación no puede ser menor al catastral).
 4. Configurar las casillas: ⚖️ Jornada Notarial, 🏦 Modo Banco (pide el importe del crédito y, opcionalmente, *Calcular Avalúo en Banco*) y 📐 **Avalúo GDC** (avalúo a 2 al millar en vez de 3).
@@ -185,7 +175,7 @@ Para probar sin compilar: `python app.py` abre el cotizador leyendo `Calculos_20
 **B. Carga masiva (CSV)**
 
 1. Hacer un Excel con columnas `operacion`, `catastral` (obligatorias) y, opcionales, `jornada` (SI/NO; por defecto SI), `banco` (SI/NO), `credito`, `avaluo` (SI/NO: avalúo en banco) y `gdc` (SI/NO: avalúo a 2 al millar). Se aceptan `S`, `SI`, `1`, `TRUE`, `Y`; cualquier otro valor cuenta como NO.
-2. Guardarlo como `.csv` (delimitado por comas o punto y coma) y subirlo con **📁 Subir desde Excel**. Todas las filas toman la pestaña activa.
+2. Guardarlo como `.csv` (delimitado por comas o punto y coma) y subirlo con **📁 Subir desde Excel**. Todas las filas toman la pestaña y la versión de tablas activas.
 
 **C. Exportación a PDF**
 
@@ -195,7 +185,9 @@ Con los reportes generados, pulsar el botón rojo **🖨️ Imprimir PDF**. Un c
 
 ---
 
-## 8. Casos de prueba (parámetros 2026)
+## 8. Casos de prueba
+
+### 8.1 Versión `2026`
 
 Todos con Jornada marcada, sin modo banco y operación igual al catastral, salvo donde se indica. Sirven para comprobar que una actualización no rompió la lógica: tras cambiar cifras los importes cambiarán, pero el **comportamiento** (porcentaje aplicado, avalúo sí/no) debe repetirse en las nuevas fronteras.
 
@@ -238,10 +230,36 @@ Entre 3 ‰ y GDC solo cambian el avalúo, el subtotal de erogaciones y el total
 
 ---
 
+### 8.2 Versión `2027-01`
+
+Mismas condiciones: Jornada marcada, sin banco, operación igual al catastral, salvo donde se indica. Calculados con las tablas 2027 del programa. Comprobado a mano: con catastral de $483,132.00, ISAI = ($8,726.74 + ($483,132.00 − $297,572.77) × 0.04876) × 40 % = $7,109.84.
+
+| Pestaña | Catastral | Operación | Esperado | ISAI | Derechos RPP | Avalúo | Total a pagar |
+|---|---|---|---|---|---|---|---|
+| Compraventa | 483,132.00 | 483,132.00 | 60 %, sin avalúo | 7,109.84 | 1,039.60 | 0.00 | 43,629.87 |
+| Compraventa | 483,132.01 | 483,132.01 | 40 %, sin avalúo | 10,664.77 | 1,559.40 | 0.00 | 47,704.60 |
+| Compraventa | 966,263.01 | 966,263.01 | 30 %, sin avalúo | 30,335.28 | 5,457.90 | 0.00 | 82,029.24 |
+| Compraventa | 1,449,394.00 | 1,449,394.00 | 30 %, sin avalúo | 48,651.74 | 18,230.80 | 0.00 | 118,574.41 |
+| Compraventa | 1,449,394.01 | 1,449,394.01 | 20 %, **con avalúo** | 55,601.99 | 20,835.20 | 7,168.89 | 135,297.95 |
+| Compraventa | 1,770,639.01 | 1,770,639.01 | 10 % (tramo nuevo), con avalúo | 79,486.05 | 23,439.60 | 8,286.82 | 166,532.03 |
+| Compraventa | 2,508,403.00 | 2,508,403.00 | 10 %, con avalúo | 118,774.19 | 23,439.60 | 10,854.24 | 222,217.33 |
+| Compraventa | 2,508,403.01 | 2,508,403.01 | Sin reducción, con avalúo | 131,971.32 | 26,044.00 | 10,854.24 | 238,018.86 |
+| Compraventa (Jornada desmarcada) | 1,000,000.00 | 3,000,000.00 | Sin reducción, con avalúo | 161,180.72 | 26,044.00 | 12,565.00 | 273,481.08 |
+| Adjudicación | 2,508,403.00 | 2,508,403.00 | 80 %, sin avalúo | 26,394.26 | 5,208.80 | 0.00 | 100,752.36 |
+| Adjudicación | 2,508,403.01 | 2,508,403.01 | 40 %, sin avalúo | 79,182.79 | 15,626.40 | 0.00 | 163,958.49 |
+| Adjudicación | 2,951,062.00 | 2,951,062.00 | 40 %, sin avalúo | 94,898.07 | 15,626.40 | 0.00 | 183,763.67 |
+| Adjudicación | 2,951,062.01 | 2,951,062.01 | Sin reducción, con avalúo | 158,163.46 | 26,044.00 | 12,394.70 | 269,841.36 |
+| Adjudicación, modo banco, crédito 1,500,000 | 2,000,000.00 | 3,000,000.00 | 80 %; derechos ×2 | 20,377.82 | 10,417.60 | 0.00 | 108,027.12 |
+
+Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 cambiarán los totales, pero no el ISAI ni los derechos.
+
+---
+
 ## 9. Historial de cambios
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-18 | v8.0 | **Tablas por vigencia.** `Calculos_2026.html` pasa a llamarse `Cotizador_ISAI.html`. Las tablas se guardan en `VERSIONES_TABLAS` con fechas `desde`/`hasta`: se conserva la versión `2026` y se agrega `2027-01` (tarifa ISAI 2027; Jornada Notarial 2027 con tramo nuevo de 10 % hasta $2,508,403.00; Programa de Sucesiones 2027; derechos RPP Tabla 1 de enero de 2027). Nuevo selector *📅 Tablas a aplicar* (elige solo la del día y avisa si está vencida o es futura), panel *📚 Consultar tablas* con los derechos de referencia 2027, y la versión aplicada se imprime en cada reporte. Verificación: los 18 casos de la sección 8.1 dan resultado idéntico con la versión 2026. |
 | 2026-10-30 | v7.6 | **Unificación.** `Calculos_2026.html` y `Adjudicacion.html` se funden en un solo archivo con pestañas 🏠 Compraventa / 📜 Adjudicación. Las reglas de cada trámite viven en el bloque `0. PERFILES` (`TABLA_COND`, `TOPE_SIN_AVALUO`, `tipoDefault`; `TOPE_CONDONACION` derivado); los valores fijos del cotizador base (`1706311.00`, `1396737.00`) pasan al perfil `compraventa`. Cada operación guarda su perfil al entrar a la cola, por lo que una corrida puede mezclar trámites. Verificación: 1,632 combinaciones de entrada (ambos perfiles × jornada × banco × avalúo banco × GDC) dan resultado idéntico a los dos archivos v7.5. Retirados: `Adjudicacion.html`, `app2.py`, `Cotizador_Adjudicacion.exe`, `Read_Me.txt`, `README_Adjudicacion.md` (este README los sustituye). |
 | 2026-10-30 | v7.6 | **Avalúo GDC.** Casilla 📐 *Avalúo GDC (2 al millar)*: el avalúo se calcula a 2 ‰ en lugar de 3 ‰; el resto de la lógica (cuándo se pide, IVA, $2,125.00, gating en banco) no cambia. La bandera se guarda por operación; columna opcional `gdc` en el CSV (se detecta antes que `avaluo`, para que un encabezado "Avaluo GDC" no active el avalúo en banco); la fila del PDF se marca "(GDC, 2 al millar)" cuando aplica. Verificación: 336 combinaciones sin GDC idénticas a v7.5. |
 | 2026-10-30 | app.py | Unificado a partir de `app2.py`: constante `HTML = 'Calculos_2026.html'`; corregido el modo prueba (el `app.py` anterior buscaba `Calculadora_CDMX_Pro.html` y solo funcionaba compilado); título de ventana "Cotizador Notarial CDMX - Notaría 116". `app2.py` retirado. Confirmado el nombre de la segunda firmante: "LIC. LAURA DETOSCANO FLORES" (sin inicial), como ya lo imprimía el código. |
