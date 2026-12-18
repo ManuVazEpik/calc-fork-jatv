@@ -1,6 +1,6 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 8.0 (18 de diciembre de 2026)
+**Versión:** 8.1 (18 de diciembre de 2026)
 **Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
@@ -80,7 +80,8 @@ Fundamento: ISAI art. 113, derechos del RPP art. 196, Jornada Notarial art. 275 
 6. **Avalúo.** Se calcula si la Jornada está desmarcada, o si está marcada y el catastral rebasa `P.TOPE_SIN_AVALUO`. En modo banco, además, solo si *Calcular Avalúo en Banco* está marcada. Fórmula: `millar × base máxima / 1000`, más 16 % de IVA, más $2,125.00. `millar` es **3** por defecto y **2** con la casilla 📐 *Avalúo GDC* marcada; la casilla no altera cuándo se pide avalúo, solo el factor.
 7. **Honorarios.** Sin banco: `TABLA_HON` sobre la base máxima × 1.18. Con banco: `TABLA_CRED` evaluando por separado la operación (tope $105,000.00) y el crédito, ambos × 1.35, sin aplicar el 1.18.
 8. **IVA de honorarios** 16 %. **Erogaciones** fijas $16,000.00. **Servicios complementarios bancarios** (solo modo banco): seis rubros fijos por $12,764.00 que se suman al total *después* del IVA, sin inflar la base de honorarios.
-9. **Totales.** Subtotal erogaciones = ISAI + Derechos + Avalúo + Erogaciones. Total honorarios = Honorarios + IVA + complementarios. Total a pagar = suma de ambos. El PDF indica qué base se usó para impuestos y, cuando aplica, que el avalúo fue a 2 al millar.
+9. **Porcentajes de la operación.** Con *% que se adquiere* distinto de 100, el ISAI se calcula según el método elegido. Con *tarifa sobre el valor total × %*, se aplica la tabla a la base completa y el impuesto se multiplica por el %. Con *tarifa sobre el valor de la parte*, se aplica la tabla a `base × %`. En ambos casos la reducción de la Jornada se busca con el catastral **del inmueble completo**. Después, derechos, avalúo, honorarios (antes del IVA) y erogaciones se multiplican por su propio % (100 % por omisión; 0 % = no se cobra). Los servicios complementarios bancarios no cambian.
+10. **Totales.** Subtotal erogaciones = ISAI + Derechos + Avalúo + Erogaciones. Total honorarios = Honorarios + IVA + complementarios. Total a pagar = suma de ambos. El PDF indica qué base se usó para impuestos y, cuando aplica, que el avalúo fue a 2 al millar.
 
 ---
 
@@ -175,13 +176,25 @@ Para probar sin compilar: `python app.py` abre el cotizador leyendo `Cotizador_I
 **B. Carga masiva (CSV)**
 
 1. Hacer un Excel con columnas `operacion`, `catastral` (obligatorias) y, opcionales, `jornada` (SI/NO; por defecto SI), `banco` (SI/NO), `credito`, `avaluo` (SI/NO: avalúo en banco) y `gdc` (SI/NO: avalúo a 2 al millar). Se aceptan `S`, `SI`, `1`, `TRUE`, `Y`; cualquier otro valor cuenta como NO.
-2. Guardarlo como `.csv` (delimitado por comas o punto y coma) y subirlo con **📁 Subir desde Excel**. Todas las filas toman la pestaña y la versión de tablas activas.
+2. Guardarlo como `.csv` (delimitado por comas o punto y coma) y subirlo con **📁 Subir desde Excel**. Todas las filas toman la pestaña y la versión de tablas activas; cada fila es una operación suelta al 100 % (los porcentajes y las cadenas se capturan a mano).
 
 **C. Exportación a PDF**
 
 Con los reportes generados, pulsar el botón rojo **🖨️ Imprimir PDF**. Un cuadro pregunta quién firma (`1` = Lic. Jaime Alberto Tovar, `2` = Lic. Laura Detoscano Flores; Enter = 1; Cancelar aborta). Las reglas CSS `@media print` ocultan la interfaz y producen un documento corporativo por cotización, listo para imprimir o guardar como PDF desde el diálogo del navegador.
 
-**D. Limpiar Memoria** vacía la cola y los reportes.
+**D. Porcentajes, adquirentes y cadenas de operaciones**
+
+En el recuadro morado **📊 Porcentajes de esta operación**:
+
+1. **% que se adquiere** (100 % por omisión). Los valores de operación y catastral se capturan siempre **del inmueble completo**.
+2. **ISAI cuando se adquiere una parte:** *tarifa sobre el valor total × % adquirido*, o *tarifa sobre el valor de la parte adquirida*. Como la tabla es progresiva, la segunda da un ISAI menor.
+3. **% que se cobra de cada concepto:** derechos del RPP, avalúo, honorarios y erogaciones, cada uno de 0 a 100 %. *Usar el % adquirido en todos los conceptos* los iguala al % adquirido de un clic, y *Regresar todo a 100%* los reinicia.
+4. **👥 Adquirentes** (opcional): nombre y % de cada uno; deben sumar 100 %. El reporte reparte el total de la operación entre ellos; el último absorbe el centavo de redondeo para que la suma sea exacta.
+5. **🔗 Encadenar con la operación anterior:** marque esta casilla al agregar una operación que ocurre sobre el **mismo inmueble** que la anterior. Por ejemplo, una adjudicación del 50 % y después la compraventa del 100 %, que suman 150 % de ISAI. Las operaciones encadenadas salen en **un solo reporte**: una sección por operación, el total de cada una y un *Total general*. En las operaciones siguientes ponga en 0 % los conceptos que no se vuelven a cobrar, como el avalúo o las erogaciones.
+
+Al agregar una operación se conservan los valores del inmueble, para encadenar otra sin volver a escribirlos. Los porcentajes, los adquirentes y la casilla de encadenar se reinician. La tabla **Operaciones en la cola** muestra todo lo agregado, con 🔗 en las encadenadas, y permite **Quitar** cualquiera.
+
+**E. Limpiar Memoria** vacía la cola y los reportes.
 
 ---
 
@@ -259,6 +272,7 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-18 | v8.1 | **Porcentajes y cadenas.** Por operación: % que se adquiere con método del ISAI a elección (tarifa sobre el valor total × % o sobre el valor de la parte), % editable por concepto (derechos, avalúo, honorarios, erogaciones; 100 % por omisión) y adquirentes con su % para repartir el total. Casilla *🔗 Encadenar con la operación anterior*: las operaciones sobre el mismo inmueble salen en un solo reporte con total general. Nueva tabla *Operaciones en la cola* con botón *Quitar*. Al agregar se conservan los valores del inmueble. Verificación: con todo al 100 %, los 18 casos 2026 dan resultado idéntico; ISAI de la parte comprobado a mano. |
 | 2026-12-18 | v8.0 | **Tablas por vigencia.** `Calculos_2026.html` pasa a llamarse `Cotizador_ISAI.html`. Las tablas se guardan en `VERSIONES_TABLAS` con fechas `desde`/`hasta`: se conserva la versión `2026` y se agrega `2027-01` (tarifa ISAI 2027; Jornada Notarial 2027 con tramo nuevo de 10 % hasta $2,508,403.00; Programa de Sucesiones 2027; derechos RPP Tabla 1 de enero de 2027). Nuevo selector *📅 Tablas a aplicar* (elige solo la del día y avisa si está vencida o es futura), panel *📚 Consultar tablas* con los derechos de referencia 2027, y la versión aplicada se imprime en cada reporte. Verificación: los 18 casos de la sección 8.1 dan resultado idéntico con la versión 2026. |
 | 2026-10-30 | v7.6 | **Unificación.** `Calculos_2026.html` y `Adjudicacion.html` se funden en un solo archivo con pestañas 🏠 Compraventa / 📜 Adjudicación. Las reglas de cada trámite viven en el bloque `0. PERFILES` (`TABLA_COND`, `TOPE_SIN_AVALUO`, `tipoDefault`; `TOPE_CONDONACION` derivado); los valores fijos del cotizador base (`1706311.00`, `1396737.00`) pasan al perfil `compraventa`. Cada operación guarda su perfil al entrar a la cola, por lo que una corrida puede mezclar trámites. Verificación: 1,632 combinaciones de entrada (ambos perfiles × jornada × banco × avalúo banco × GDC) dan resultado idéntico a los dos archivos v7.5. Retirados: `Adjudicacion.html`, `app2.py`, `Cotizador_Adjudicacion.exe`, `Read_Me.txt`, `README_Adjudicacion.md` (este README los sustituye). |
 | 2026-10-30 | v7.6 | **Avalúo GDC.** Casilla 📐 *Avalúo GDC (2 al millar)*: el avalúo se calcula a 2 ‰ en lugar de 3 ‰; el resto de la lógica (cuándo se pide, IVA, $2,125.00, gating en banco) no cambia. La bandera se guarda por operación; columna opcional `gdc` en el CSV (se detecta antes que `avaluo`, para que un encabezado "Avaluo GDC" no active el avalúo en banco); la fila del PDF se marca "(GDC, 2 al millar)" cuando aplica. Verificación: 336 combinaciones sin GDC idénticas a v7.5. |

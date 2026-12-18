@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cotizador Notarial CDMX v8.0</title>
+    <title>Cotizador Notarial CDMX v8.1</title>
     <style>
         :root { --primary: #1976D2; --secondary: #2c3e50; --bg: #f4f7f6; --card-bg: #ffffff; --border: #dee2e6; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: #333; line-height: 1.6; margin: 0; padding: 20px; }
@@ -45,6 +45,24 @@
         #consulta_tablas table { width: 100%; border-collapse: collapse; }
         #consulta_tablas th { background: #eceff1; text-align: left; padding: 5px; }
         #consulta_tablas td { border-bottom: 1px solid #e0e0e0; padding: 5px; }
+        .pct-box { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 6px; padding: 15px; margin-bottom: 15px; }
+        .pct-box h4 { margin: 0 0 10px 0; color: #6a1b9a; font-size: 15px; }
+        .pct-box select { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 15px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .pct-nota { font-size: 12px; color: #6c757d; margin: -6px 0 10px 0; }
+        .btn-mini { background: #8e24aa; padding: 6px 12px; font-size: 13px; } .btn-mini:hover { background: #6a1b9a; }
+        .btn-mini.gris { background: #78909c; } .btn-mini.gris:hover { background: #546e7a; }
+        .adq-row { display: grid; grid-template-columns: 1fr 120px 40px; gap: 8px; margin-bottom: 6px; }
+        .adq-row button { background: #e57373; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .encadenar { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: bold; color: #4a148c; cursor: pointer; }
+        .encadenar input { transform: scale(1.3); }
+        #cola { margin-top: 15px; font-size: 13px; }
+        #cola table { width: 100%; border-collapse: collapse; }
+        #cola th { background: #eceff1; text-align: left; padding: 6px; }
+        #cola td { border-bottom: 1px solid #e0e0e0; padding: 6px; vertical-align: top; }
+        #cola .cadena td { background: #faf5fc; }
+        #cola button { background: #e57373; color: #fff; border: none; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+        .r-op { font-size: 16px; color: #4a148c; font-weight: bold; margin: 30px 0 5px 0; padding-top: 10px; border-top: 2px dashed #ce93d8; }
         .btn-cotejador { background-color: #6f42c1; margin-top: 10px; } .btn-cotejador:hover { background-color: #59359a; }
         .btn-print { background-color: #dc3545; width: 100%; margin-top: 15px; font-size: 16px;} .btn-print:hover { background-color: #c82333; }
         
@@ -75,7 +93,7 @@
 
 <div class="container">
     <div class="header no-print">
-        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.0</h2>
+        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.1</h2>
         <p>Compraventa y Adjudicación en un solo motor: la pestaña activa fija las reglas de condonación y avalúo de cada operación que se agrega a la cola.</p>
         <button class="btn btn-cotejador" onclick="abrirCotejador()">📑 Cotejos y Órdenes de Trabajo</button>
     </div>
@@ -120,6 +138,34 @@
             </div>
         </div>
 
+        <div class="pct-box">
+            <h4>📊 Porcentajes de esta operación</h4>
+            <div class="grid-2">
+                <div class="form-group"><label>% que se adquiere:</label><input type="number" id="pct_adq" value="100" min="0.01" max="100" step="0.01"></div>
+                <div class="form-group"><label>ISAI cuando se adquiere una parte:</label>
+                    <select id="metodo_isai">
+                        <option value="total">Tarifa sobre el valor total × % adquirido</option>
+                        <option value="parte">Tarifa sobre el valor de la parte adquirida</option>
+                    </select></div>
+            </div>
+            <label>% que se cobra de cada concepto en esta operación:</label>
+            <p class="pct-nota">100% = completo · 0% = no se cobra en esta operación (útil en cadenas, para no repetir un concepto).</p>
+            <div class="grid-4">
+                <div class="form-group"><label>Derechos RPP %</label><input type="number" id="pct_der" value="100" min="0" max="100" step="0.01"></div>
+                <div class="form-group"><label>Avalúo %</label><input type="number" id="pct_ava" value="100" min="0" max="100" step="0.01"></div>
+                <div class="form-group"><label>Honorarios %</label><input type="number" id="pct_hon" value="100" min="0" max="100" step="0.01"></div>
+                <div class="form-group"><label>Erogaciones %</label><input type="number" id="pct_ero" value="100" min="0" max="100" step="0.01"></div>
+            </div>
+            <button type="button" class="btn btn-mini" onclick="igualarPorcentajes()">Usar el % adquirido en todos los conceptos</button>
+            <button type="button" class="btn btn-mini gris" onclick="reiniciarPorcentajes()">Regresar todo a 100%</button>
+
+            <label style="margin-top:15px;">👥 Adquirentes (opcional; sus % deben sumar 100):</label>
+            <div id="adq_rows"></div>
+            <button type="button" class="btn btn-mini" onclick="agregarAdquirente()">➕ Agregar adquirente</button>
+
+            <label class="encadenar"><input type="checkbox" id="encadenar_chk"> 🔗 Encadenar con la operación anterior (mismo inmueble: salen juntas en un solo reporte)</label>
+        </div>
+
         <div class="grid-3">
             <button class="btn btn-add" onclick="on_add()">➕ Agregar Cálculo</button>
             <div style="position: relative;">
@@ -129,6 +175,8 @@
             <button class="btn btn-calc" onclick="on_calc()">🚀 Generar Reportes (<span id="queue_count">0</span>)</button>
         </div>
         
+        <div id="cola"></div>
+
         <button class="btn btn-print" id="btn_imprimir" style="display: none;" onclick="imprimirConFirma()">🖨️ Imprimir PDF </button>
         
         <button class="btn" style="background:#6c757d; width: 100%; margin-top: 15px;" onclick="clear_queue()">🧹 Limpiar Memoria</button>
@@ -372,6 +420,18 @@
                 break; 
             }
         }
+        // % adquirido (1 = 100%). 'total': tarifa sobre la base completa y el impuesto × %.
+        // 'parte': la tarifa se aplica directamente al valor de la parte (base × %).
+        const pa = (c.pct_adq ?? 100) / 100;
+        if (pa !== 1) {
+            if (c.metodo_isai === 'parte') {
+                const base_parte = base_impuestos * pa;
+                isai_b = 0;
+                for (let r of V.ISAI) if (base_parte >= r[0] && base_parte <= r[1]) { isai_b = r[2] + (base_parte - r[0]) * r[3]; break; }
+            } else {
+                isai_b = isai_b * pa;
+            }
+        }
         let isai = r2(isai_b * (1 - pct_desc));
 
         let der_b = 0;
@@ -408,8 +468,14 @@
             for (let r of V.HON) if (max_base >= r[0] && max_base <= r[1]) { hon_b = r2((r[2] + (max_base - r[0]) * r[3]) * 1.18); break; }
         }
         
+        // % por concepto (100 = completo, 0 = no se cobra en esta operación)
+        const pc = k => (c[k] ?? 100) / 100;
+        derechos = r2(derechos * pc('pct_der'));
+        avaluo = r2(avaluo * pc('pct_ava'));
+        hon_b = r2(hon_b * pc('pct_hon'));
+
         let iva = r2(hon_b * 0.16);
-        let erog = 16000.00;
+        let erog = r2(16000.00 * pc('pct_ero'));
         let sub = r2(isai + derechos + avaluo + erog);
         
         let tot_hon = r2(hon_b + iva + extras_banco);
@@ -421,6 +487,38 @@
     // =========================
     // 4. MANEJO DE UI / COLA
     // =========================
+    let siguienteGrupo = 1;   // cada cadena (o operación suelta) tiene su número de grupo
+
+    function leerPct(id, min) {
+        const v = parseFloat(document.getElementById(id).value);
+        return (isNaN(v) || v < min || v > 100) ? null : v;
+    }
+    function igualarPorcentajes() {
+        const v = document.getElementById('pct_adq').value;
+        for (const id of ['pct_der', 'pct_ava', 'pct_hon', 'pct_ero']) document.getElementById(id).value = v;
+    }
+    function reiniciarPorcentajes() {
+        for (const id of ['pct_adq', 'pct_der', 'pct_ava', 'pct_hon', 'pct_ero']) document.getElementById(id).value = '100';
+        document.getElementById('metodo_isai').value = 'total';
+    }
+    function agregarAdquirente(nombre = '', pct = '') {
+        const d = document.createElement('div'); d.className = 'adq-row';
+        d.innerHTML = `<input type="text" class="adq-nombre" placeholder="Nombre del adquirente"><input type="number" class="adq-pct" placeholder="%" min="0" max="100" step="0.01"><button type="button" title="Quitar" onclick="this.parentNode.remove()">✕</button>`;
+        d.querySelector('.adq-nombre').value = nombre; d.querySelector('.adq-pct').value = pct;
+        document.getElementById('adq_rows').appendChild(d);
+    }
+    function leerAdquirentes() {
+        const filas = [...document.querySelectorAll('#adq_rows .adq-row')]
+            .map(r => ({ nombre: r.querySelector('.adq-nombre').value.trim(), pct: parseFloat(r.querySelector('.adq-pct').value) }))
+            .filter(a => a.nombre !== '' || !isNaN(a.pct));
+        if (filas.length === 0) return [];
+        if (filas.some(a => a.nombre === '' || isNaN(a.pct) || a.pct <= 0)) return { error: "❌ Cada adquirente necesita nombre y un % mayor a 0." };
+        const suma = Math.round(filas.reduce((s, a) => s + a.pct, 0) * 100) / 100;
+        if (suma !== 100) return { error: `❌ Los % de los adquirentes suman ${suma}%; deben sumar 100%.` };
+        return filas;
+    }
+    const fmtPct = n => (Math.round(n * 100) / 100) + '%';
+
     function on_add() {
         let op = parseFloat(document.getElementById('op_input').value) || 0;
         let cad = parseFloat(document.getElementById('cad_input').value) || 0;
@@ -431,18 +529,58 @@
         if (op < cad) return alert("❌ La Operación no puede ser menor al Catastral.");
         if (ban && cred <= 0) return alert("❌ En modo Banco, el Valor de Crédito es obligatorio.");
 
+        const pct_adq = leerPct('pct_adq', 0.01);
+        if (pct_adq === null) return alert("❌ El % que se adquiere debe estar entre 0.01 y 100.");
+        const pcts = {};
+        for (const [id, nombre] of [['pct_der', 'Derechos RPP'], ['pct_ava', 'Avalúo'], ['pct_hon', 'Honorarios'], ['pct_ero', 'Erogaciones']]) {
+            pcts[id] = leerPct(id, 0);
+            if (pcts[id] === null) return alert(`❌ El % de ${nombre} debe estar entre 0 y 100.`);
+        }
+        const adquirentes = leerAdquirentes();
+        if (adquirentes.error) return alert(adquirentes.error);
+
+        const encadenar = document.getElementById('encadenar_chk').checked;
+        if (encadenar && calculos.length === 0) return alert("❌ No hay una operación anterior con la cual encadenar. Agregue primero la operación inicial.");
+        const grupo = encadenar ? calculos[calculos.length - 1].grupo : siguienteGrupo++;
+
         calculos.push({
             inm: document.getElementById('inm_input').value, dest: document.getElementById('dest_input').value, opd: document.getElementById('tipo_input').value,
-            op, cad, jor: document.getElementById('jornada_chk').checked, ban, cred, av_b: document.getElementById('avaluo_banco_chk').checked, gdc: document.getElementById('gdc_chk').checked, perfil: perfilActivo, ver: versionActiva
+            op, cad, jor: document.getElementById('jornada_chk').checked, ban, cred, av_b: document.getElementById('avaluo_banco_chk').checked, gdc: document.getElementById('gdc_chk').checked, perfil: perfilActivo, ver: versionActiva,
+            pct_adq, metodo_isai: document.getElementById('metodo_isai').value,
+            pct_der: pcts.pct_der, pct_ava: pcts.pct_ava, pct_hon: pcts.pct_hon, pct_ero: pcts.pct_ero,
+            adquirentes, grupo
         });
-        
-        document.getElementById('queue_count').innerText = calculos.length;
-        document.getElementById('op_input').value = '0';
-        document.getElementById('cad_input').value = '0';
-        document.getElementById('cred_input').value = '0';
+
+        // Se conservan los valores del inmueble (para encadenar otra operación sobre él);
+        // los porcentajes y adquirentes regresan a su valor inicial.
+        reiniciarPorcentajes();
+        document.getElementById('adq_rows').innerHTML = '';
+        document.getElementById('encadenar_chk').checked = false;
+        pintarCola();
     }
 
-    function clear_queue() { calculos = []; document.getElementById('queue_count').innerText = "0"; document.getElementById('salida').innerHTML = ''; document.getElementById('btn_imprimir').style.display = 'none'; }
+    function quitarDeCola(i) {
+        // Si se quita la operación inicial de una cadena, la siguiente queda como inicial (conservan su grupo).
+        calculos.splice(i, 1);
+        pintarCola();
+        document.getElementById('salida').innerHTML = ''; document.getElementById('btn_imprimir').style.display = 'none';
+    }
+    function pintarCola() {
+        document.getElementById('queue_count').innerText = calculos.length;
+        const cont = document.getElementById('cola');
+        if (calculos.length === 0) { cont.innerHTML = ''; return; }
+        let filas = '';
+        calculos.forEach((c, i) => {
+            const enCadena = i > 0 && calculos[i - 1].grupo === c.grupo;
+            const conceptos = [['Der.', c.pct_der], ['Aval.', c.pct_ava], ['Hon.', c.pct_hon], ['Erog.', c.pct_ero]].filter(x => x[1] !== 100).map(x => `${x[0]} ${fmtPct(x[1])}`).join(', ');
+            filas += `<tr class="${enCadena ? 'cadena' : ''}"><td>${i + 1}</td><td>${enCadena ? '🔗 ' : ''}${PERFILES[c.perfil].nombre}<br><small>${c.opd}</small></td><td>${mx(c.op)}<br><small>Cat. ${mx(c.cad)}</small></td>` +
+                     `<td>${fmtPct(c.pct_adq)}${c.pct_adq !== 100 ? `<br><small>ISAI: ${c.metodo_isai === 'parte' ? 'valor de la parte' : 'total × %'}</small>` : ''}${conceptos ? `<br><small>${conceptos}</small>` : ''}</td>` +
+                     `<td>${c.adquirentes.length ? c.adquirentes.map(a => `${a.nombre} (${fmtPct(a.pct)})`).join('<br>') : '—'}</td><td>${TABLAS[c.ver].nombre}</td><td><button onclick="quitarDeCola(${i})">Quitar</button></td></tr>`;
+        });
+        cont.innerHTML = `<b>Operaciones en la cola</b><table><tr><th>#</th><th>Tipo</th><th>Valores</th><th>% adquirido / conceptos</th><th>Adquirentes</th><th>Tablas</th><th></th></tr>${filas}</table>`;
+    }
+
+    function clear_queue() { calculos = []; siguienteGrupo = 1; pintarCola(); document.getElementById('salida').innerHTML = ''; document.getElementById('btn_imprimir').style.display = 'none'; }
 
     // =========================
     // NUEVA FUNCIÓN DE IMPRESIÓN (PROMPT FIRMANTE)
@@ -471,17 +609,27 @@
     function on_calc() {
         if (calculos.length === 0) return alert("⚠️ Agrega operaciones a la cola.");
         let out = document.getElementById('salida'); out.innerHTML = "";
-        
+
         let fecha = new Date();
         let f_str = `${fecha.getDate()} de ${["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"][fecha.getMonth()]} de ${fecha.getFullYear()}`;
-        let html = "";
-        
-        calculos.forEach(c => {
-            let r = calcular(c);
-            
-            let nota_base = r.aplica_jornada 
+
+        // Agrupar en el orden de la cola: cada grupo es una operación suelta o una cadena
+        const grupos = [];
+        for (const c of calculos) {
+            const ult = grupos[grupos.length - 1];
+            if (ult && ult[0].grupo === c.grupo) ult.push(c); else grupos.push([c]);
+        }
+
+        const etiquetaPct = p => p !== 100 ? ` <small>(${fmtPct(p)})</small>` : '';
+        const filaConcepto = (nombre, monto, p) => `<tr><td>${nombre}${etiquetaPct(p)}</td><td class="text-right">${mx(monto)}</td></tr>`;
+
+        function seccionesOperacion(c, r) {
+            let nota_base = r.aplica_jornada
                 ? `<p style="font-size: 13px; margin-top:-5px; color: #28a745;"><b>Base aplicada para ISAI y Derechos:</b> ${mx(r.base_impuestos)} <small>(Valor Catastral por Jornada con -${r.pct_desc*100}% desc.)</small></p>`
                 : `<p style="font-size: 13px; margin-top:-5px; color: #6c757d;"><b>Base aplicada para ISAI y Derechos:</b> ${mx(r.base_impuestos)} <small>(Comercial max. sin condonación)</small></p>`;
+            let nota_pct = c.pct_adq !== 100
+                ? `<p style="font-size: 13px; margin-top:-5px; color: #6a1b9a;"><b>Porcentaje que se adquiere:</b> ${fmtPct(c.pct_adq)} <small>(ISAI: ${c.metodo_isai === 'parte' ? 'tarifa sobre el valor de la parte, ' + mx(r2(r.base_impuestos * c.pct_adq / 100)) : 'tarifa sobre el valor total × ' + fmtPct(c.pct_adq)})</small></p>`
+                : '';
 
             let filas_extras_banco = '';
             if (c.ban) {
@@ -496,36 +644,44 @@
                 `;
             }
 
-            // NOTA: Se inyecta la clase <span class="firma-dinamica"> en el bloque de r-firma
-            html += `
-            <div class="report">
-                <div class="r-header">NOTARÍA 116 Ciudad de México / ${c.inm}.<br/>${f_str}</div>
-                <div class="r-title">COTIZACIÓN NOTARIAL ${c.dest.toUpperCase()}</div>
-                
+            return `
                 <p style="font-size: 14px;"><b>Valor de operación ${c.opd}:</b> ${mx(c.op)}</p>
                 ${c.ban ? `<p style="font-size: 14px; margin-top:-5px;"><b>Monto del crédito:</b> ${mx(c.cred)}</p>` : ''}
                 ${nota_base}
+                ${nota_pct}
                 <p style="font-size: 12px; margin-top:-5px; color: #777;">Tablas aplicadas: ${TABLAS[c.ver].nombre} (${fechaDMA(TABLAS[c.ver].desde)} al ${fechaDMA(TABLAS[c.ver].hasta)})</p>
-                
+
                 <div class="r-section">I. Impuestos, Derechos y Erogaciones</div>
                 <table class="r-table">
                     <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
-                    <tr><td>Impuesto Sobre Adquisición de Inmuebles (ISAI)</td><td class="text-right">${mx(r.isai)}</td></tr>
-                    <tr><td>Derechos de Registro Público</td><td class="text-right">${mx(r.derechos)}</td></tr>
-                    <tr><td>Avalúo${(c.gdc && r.avaluo > 0) ? ' <small>(GDC, 2 al millar)</small>' : ''}</td><td class="text-right">${mx(r.avaluo)}</td></tr>
-                    <tr><td>Certificados, Constancias, Gestoría y Erogaciones</td><td class="text-right">${mx(r.erog)}</td></tr>
+                    ${filaConcepto('Impuesto Sobre Adquisición de Inmuebles (ISAI)', r.isai, c.pct_adq)}
+                    ${filaConcepto('Derechos de Registro Público', r.derechos, c.pct_der)}
+                    ${filaConcepto('Avalúo' + ((c.gdc && r.avaluo > 0) ? ' <small>(GDC, 2 al millar)</small>' : ''), r.avaluo, c.pct_ava)}
+                    ${filaConcepto('Certificados, Constancias, Gestoría y Erogaciones', r.erog, c.pct_ero)}
                     <tr class="total-row"><td>SUBTOTAL EROGACIONES</td><td class="text-right">${mx(r.sub)}</td></tr>
                 </table>
 
                 <div class="r-section">II. HONORARIOS NOTARIALES ${c.ban ? 'Y COMPLEMENTARIOS' : ''}</div>
                 <table class="r-table">
                     <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
-                    <tr><td>Honorarios por Arancel <small>(Base: ${mx(r.max_base)})</small></td><td class="text-right">${mx(r.hon_b)}</td></tr>
+                    ${filaConcepto(`Honorarios por Arancel <small>(Base: ${mx(r.max_base)})</small>`, r.hon_b, c.pct_hon)}
                     <tr><td>IVA Honorarios (16%)</td><td class="text-right">${mx(r.iva)}</td></tr>
                     ${filas_extras_banco}
                     <tr class="total-row"><td>${c.ban ? 'TOTAL HONORARIOS Y COMPLEMENTARIOS' : 'TOTAL HONORARIOS NETOS'}</td><td class="text-right">${mx(r.tot_hon)}</td></tr>
-                </table>
+                </table>`;
+        }
 
+        let html = "";
+        grupos.forEach(g => {
+            const res = g.map(c => calcular(c));
+            const c0 = g[0];
+            let cuerpo = '';
+            let total_general;
+
+            if (g.length === 1) {
+                const c = c0, r = res[0];
+                total_general = r.total;
+                cuerpo = seccionesOperacion(c, r) + `
                 <div class="r-section">III. TOTAL GENERAL</div>
                 <table class="r-table">
                     <tr><th>CONCEPTO</th><th class="text-right">IMPORTE</th></tr>
@@ -534,9 +690,34 @@
                     <tr class="gran-total" style="background:var(--primary); color:white; font-size:15px; font-weight:bold;">
                         <td style="padding:10px;">TOTAL A PAGAR</td><td class="text-right" style="padding:10px;">${mx(r.total)}</td>
                     </tr>
-                </table>
-                <p style="font-size: 13px; color: #555; margin-top:20px;">Importe en letra:<br><b>${numToLetras(r.total)}</b></p>
-                
+                </table>` + repartoDe(c, r);
+            } else {
+                total_general = r2(res.reduce((s, r) => s + r.total, 0));
+                g.forEach((c, i) => {
+                    const r = res[i];
+                    cuerpo += `<div class="r-op">Operación ${i + 1} de ${g.length}: ${PERFILES[c.perfil].nombre}${c.pct_adq !== 100 ? ` del ${fmtPct(c.pct_adq)}` : ''}</div>` +
+                        seccionesOperacion(c, r) + `
+                <table class="r-table"><tr class="total-row"><td>TOTAL DE LA OPERACIÓN ${i + 1}</td><td class="text-right">${mx(r.total)}</td></tr></table>` + repartoDe(c, r);
+                });
+                cuerpo += `
+                <div class="r-section">III. TOTAL GENERAL DE LAS ${g.length} OPERACIONES</div>
+                <table class="r-table">
+                    <tr><th>OPERACIÓN</th><th class="text-right">IMPORTE</th></tr>
+                    ${g.map((c, i) => `<tr><td>${i + 1}. ${PERFILES[c.perfil].nombre} — ${c.opd}${c.pct_adq !== 100 ? ` (${fmtPct(c.pct_adq)})` : ''}</td><td class="text-right">${mx(res[i].total)}</td></tr>`).join('')}
+                    <tr class="gran-total" style="background:var(--primary); color:white; font-size:15px; font-weight:bold;">
+                        <td style="padding:10px;">TOTAL A PAGAR</td><td class="text-right" style="padding:10px;">${mx(total_general)}</td>
+                    </tr>
+                </table>`;
+            }
+
+            // NOTA: Se inyecta la clase <span class="firma-dinamica"> en el bloque de r-firma
+            html += `
+            <div class="report">
+                <div class="r-header">NOTARÍA 116 Ciudad de México / ${c0.inm}.<br/>${f_str}</div>
+                <div class="r-title">COTIZACIÓN NOTARIAL ${c0.dest.toUpperCase()}</div>
+                ${cuerpo}
+                <p style="font-size: 13px; color: #555; margin-top:20px;">Importe en letra:<br><b>${numToLetras(total_general)}</b></p>
+
                 <div class="r-firma">
                     Atentamente,<br/><br/><br/>
                     _______________________________<br/>
@@ -545,6 +726,25 @@
                 </div>
             </div>`;
         });
+
+        // Reparto entre adquirentes de una operación (vacío si no hay adquirentes)
+        function repartoDe(c, r) {
+            if (!c.adquirentes.length) return '';
+            let acumulado = 0;
+            const filas = c.adquirentes.map((a, i) => {
+                // El último recibe el residuo de redondeo para que la suma sea exacta
+                const monto = i === c.adquirentes.length - 1 ? r2(r.total - acumulado) : r2(r.total * a.pct / 100);
+                acumulado = r2(acumulado + monto);
+                return `<tr><td>${a.nombre}</td><td class="text-right">${fmtPct(a.pct)}</td><td class="text-right">${mx(monto)}</td></tr>`;
+            }).join('');
+            return `
+                <div class="r-section">Reparto entre adquirentes</div>
+                <table class="r-table">
+                    <tr><th>ADQUIRENTE</th><th class="text-right">%</th><th class="text-right">IMPORTE</th></tr>
+                    ${filas}
+                </table>`;
+        }
+
         out.innerHTML = html;
         document.getElementById('btn_imprimir').style.display = 'block';
     }
@@ -583,12 +783,13 @@
                 if (op>0 && cad>0 && op>=cad) {
                     calculos.push({
                         inm: document.getElementById('inm_input').value, dest: "Cliente CSV", opd: document.getElementById('tipo_input').value,
-                        op, cad, jor: cJor!==-1 ? pB(row[cJor], true) : true, ban, cred, av_b: cAv!==-1 ? pB(row[cAv], false) : false, gdc: cGdc!==-1 ? pB(row[cGdc], false) : false, perfil: perfilActivo, ver: versionActiva
+                        op, cad, jor: cJor!==-1 ? pB(row[cJor], true) : true, ban, cred, av_b: cAv!==-1 ? pB(row[cAv], false) : false, gdc: cGdc!==-1 ? pB(row[cGdc], false) : false, perfil: perfilActivo, ver: versionActiva,
+                        pct_adq: 100, metodo_isai: 'total', pct_der: 100, pct_ava: 100, pct_hon: 100, pct_ero: 100, adquirentes: [], grupo: siguienteGrupo++
                     });
                     agregadas++;
                 }
             }
-            document.getElementById('queue_count').innerText = calculos.length;
+            pintarCola();
             document.getElementById('csv_file').value = "";
             alert(`✅ Se procesaron ${agregadas} operaciones desde el CSV.`);
         };
