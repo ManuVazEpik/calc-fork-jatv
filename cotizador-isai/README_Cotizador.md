@@ -156,7 +156,7 @@ Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y cuatro pestañas a
 
 Si el nombre del HTML cambia algún día, se cambia en esos tres lugares y en nada más.
 
-**Si una pestaña dice que no hay conexión con Python.** El `.exe` escribe cada vez que se abre el archivo `Cotizador_registro.log` junto a `Cotizador_Pro.exe`: versión de Python y de pywebview, las funciones que se pasaron a la página y cualquier error. `Cotizador_Pro.exe --debug` (o `python app.py --debug`) además permite abrir las herramientas de desarrollador con clic derecho → *Inspeccionar*. Las pestañas esperan hasta 15 s a que llegue la conexión antes de mostrar el aviso, que distingue entre "abierto en el navegador" y "programa abierto sin conexión".
+**Si una pestaña dice que no hay conexión con Python.** El `.exe` escribe cada vez que se abre el archivo `Cotizador_registro.log` junto a `Cotizador_Pro.exe`: versión de Python y de pywebview, las funciones que se pasaron a la página y cualquier error. `Cotizador_Pro.exe --debug` (o `python app.py --debug`) además permite abrir las herramientas de desarrollador con clic derecho → *Inspeccionar*. Las pestañas esperan hasta 15 s a que llegue la conexión antes de mostrar el aviso, que distingue entre "abierto en el navegador" y "programa abierto sin conexión". `Cotizador_Pro.exe --autoprueba` abre la ventana, comprueba sola la conexión y un cálculo, deja el resultado en `Cotizador_autoprueba.json` y se cierra (ver [`pruebas/LEEME.md`](../pruebas/LEEME.md)).
 
 **Cómo se conectan las pestañas de cotejo.** El cotizador de ISAI es solo JavaScript. Las pestañas Cotejos y Órdenes de trabajo, en cambio, guardan PDF y leen archivos, así que llaman a Python con `window.pywebview.api.<método>()`. La clase `Api` de `app.py` hereda de `CotejoApi` (`../suite-notarial/cotejo_api.py`) y le pasa los diálogos nativos de pywebview para elegir carpetas y PDF. `cotejo_api.py` no hace cálculos propios: usa `cotejo_core.py` (tarifas, impuestos, PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles, PDF de la orden). Abierto en Chrome no hay pywebview, y esas dos pestañas solo muestran un aviso.
 
@@ -217,6 +217,8 @@ Al agregar una operación se conservan los valores del inmueble, para encadenar 
 ---
 
 ## 8. Casos de prueba
+
+Estos casos se revisan solos en `pruebas/test_motor_isai.py` (ver [`pruebas/LEEME.md`](../pruebas/LEEME.md)); si se cambia uno aquí, se cambia también allá.
 
 ### 8.1 Versión `2026`
 
@@ -290,6 +292,7 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-21 | v8.3.3 | **Pruebas automáticas** (`pruebas/`): motor ISAI, cotejo, órdenes, SRE, la página completa y el `.exe` con `--autoprueba`; corren en GitHub con cada cambio (Windows con Python 3.9 y 3.12). Corrige el formato SRE con el anexo forzado y vacío (antes fallaba). |
 | 2026-12-21 | v8.3.2 | **Diagnóstico del `.exe`.** Registro `Cotizador_registro.log` junto al programa, opción `--debug`, espera de hasta 15 s a la conexión con Python y aviso que distingue navegador de "programa sin conexión". |
 | 2026-12-21 | v8.3.1 | **Compilador:** fija `reportlab>=4,<5` y revisa la versión de Python. Con Python 3.9, pip instalaba reportlab 5.1.0, que se declara compatible pero exige 3.10 al abrir (*reportlab requires 3.10+*), y el programa no arrancaba. |
 | 2026-12-21 | v8.3 | **Formato SRE.** Nueva pestaña 🌐 *SRE* que llena el convenio de renuncia SRE-2022-084-006-A sobre la plantilla en blanco (`../sre/`), con `suite-notarial/sre_api.py` y `sre_core.py`. Ajuste automático del tamaño de letra, continuación de la sección V en la página 3, hojas de anexo adicionales, validación de campos obligatorios, predeterminados por computadora (lugar, domicilio y autorizados) y capturas guardadas para corregir. |

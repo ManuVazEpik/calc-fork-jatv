@@ -1,0 +1,9 @@
+# Lo que necesita el programa
+pywebview
+fpdf
+pypdf
+reportlab>=4,<5
+pdfplumber
+# Lo que necesitan las pruebas
+pytest
+playwright

@@ -12,3 +12,10 @@ config_ruta.txt
 OT_config.txt
 SRE_config.txt
 SRE_predeterminados.json
+
+# Registro y resultado de la autoprueba del programa
+Cotizador_registro.log
+Cotizador_autoprueba.json
+
+# Pruebas
+.pytest_cache/

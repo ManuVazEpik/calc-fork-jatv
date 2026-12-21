@@ -320,7 +320,9 @@ def generar_pdf(datos_crudos: dict, ruta_salida: str, *, mayusculas: bool = True
         pagina = salida.add_page(PdfReader(ruta_plantilla()).pages[n_pag])
         if capa is not None:
             capa.seek(0)
-            pagina.merge_page(PdfReader(capa).pages[0])
+            hojas = PdfReader(capa).pages
+            if len(hojas):   # una capa sin texto (p. ej. anexo forzado y vacío) no trae página
+                pagina.merge_page(hojas[0])
 
     for n in range(3):
         agregar(n, capas[n])

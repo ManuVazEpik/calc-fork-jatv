@@ -27,7 +27,17 @@ if not getattr(sys, 'frozen', False):
     sys.path.insert(0, os.path.abspath(os.path.join(AQUI, '..', 'suite-notarial')))
 
 DEBUG = '--debug' in sys.argv[1:]
+# --autoprueba: abre la ventana, comprueba que la página se conecta con Python y que el
+# cálculo funciona, guarda el resultado en Cotizador_autoprueba.json y se cierra sola.
+# El código de salida es 0 si todo salió bien. Lo usan las pruebas automáticas del .exe.
+AUTOPRUEBA = '--autoprueba' in sys.argv[1:]
 REGISTRO = 'Cotizador_registro.log'
+RESULTADO_AUTOPRUEBA = 'Cotizador_autoprueba.json'
+
+
+def carpeta_programa():
+    """Junto al .exe, o junto a app.py al correr el .py."""
+    return os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else AQUI
 
 
 def preparar_registro():
@@ -36,11 +46,10 @@ def preparar_registro():
     guardan en Cotizador_registro.log junto al .exe. Con --debug también al correr el .py.
     Se llama ANTES de importar webview para que su registro también vaya al archivo.
     """
-    if not (getattr(sys, 'frozen', False) or DEBUG):
+    if not (getattr(sys, 'frozen', False) or DEBUG or AUTOPRUEBA):
         return
-    carpeta = os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else AQUI
     try:
-        f = open(os.path.join(carpeta, REGISTRO), 'w', encoding='utf-8', buffering=1)
+        f = open(os.path.join(carpeta_programa(), REGISTRO), 'w', encoding='utf-8', buffering=1)
     except Exception:
         return
     if sys.stdout is None:
@@ -116,8 +125,72 @@ class Api(CotejoApi, SreApi):
     def __init__(self):
         super().__init__(elegir_carpeta=elegir_carpeta, elegir_pdfs=elegir_pdfs)
         self._elegir_json = elegir_json
-        funciones = sorted(n for n in dir(self) if not n.startswith('_') and callable(getattr(self, n)))
+        funciones = funciones_para_pagina(self)
         logging.getLogger('cotizador').info('Funciones para la página (%d): %s', len(funciones), ', '.join(funciones))
+
+
+def funciones_para_pagina(api):
+    """Los métodos públicos de la API: pywebview los pone en window.pywebview.api."""
+    return sorted(n for n in dir(api) if not n.startswith('_') and callable(getattr(api, n)))
+
+
+# JavaScript que se evalúa dentro de la ventana durante la autoprueba
+JS_FUNCIONES = ("(window.pywebview && window.pywebview.api) ? Object.keys(window.pywebview.api)"
+                ".filter(k => typeof window.pywebview.api[k] === 'function') : null")
+# Caso de la sección 8 del README: compraventa 3,000,000 (catastral 1,000,000), sin jornada, tablas 2026
+JS_CALCULO = ("calcular({perfil:'compraventa', op:3000000, cad:1000000, jor:false, ban:false, cred:0,"
+              " av_b:false, gdc:false, ver:'2026'}).total")
+TOTAL_ESPERADO = 266676.68
+
+
+def autoprueba(ventana, api, limite=60):
+    """Corre en un hilo aparte mientras la ventana está abierta (webview.start(func=...))."""
+    import json
+    import time
+    log = logging.getLogger('cotizador')
+    res = {'ok': False, 'esperadas': funciones_para_pagina(api), 'recibidas': None, 'faltan': None,
+           'calculo_total': None, 'estado_desde_pagina': None, 'error': None}
+    inicio = time.time()
+    try:
+        if not ventana.events.loaded.wait(limite):
+            raise RuntimeError(f'La página no terminó de cargar en {limite} s')
+        res['segundos_carga'] = round(time.time() - inicio, 1)
+        # La conexión con Python llega un poco después de cargar la página: se espera igual que la página
+        while time.time() - inicio < limite:
+            res['recibidas'] = ventana.evaluate_js(JS_FUNCIONES)
+            if res['recibidas'] and set(res['esperadas']) <= set(res['recibidas']):
+                break
+            time.sleep(0.25)
+        res['segundos_conexion'] = round(time.time() - inicio, 1)
+        res['faltan'] = sorted(set(res['esperadas']) - set(res['recibidas'] or []))
+        res['calculo_total'] = ventana.evaluate_js(JS_CALCULO)
+        # Una llamada real de la página a Python (la misma que hacen las pestañas al abrirse).
+        # La respuesta llega como promesa: se deja en una variable y se consulta hasta que aparece.
+        ventana.evaluate_js("window.__autoprueba = null; window.pywebview.api.sre_estado()"
+                            ".then(r => window.__autoprueba = r, e => window.__autoprueba = {error: String(e)})")
+        espera = time.time()
+        while time.time() - espera < 20:
+            estado = ventana.evaluate_js('window.__autoprueba')
+            if estado:
+                break
+            time.sleep(0.25)
+        res['estado_desde_pagina'] = estado
+        res['ok'] = (not res['faltan'] and res['calculo_total'] == TOTAL_ESPERADO
+                     and bool(estado and estado.get('ok') and estado.get('plantilla_ok')))
+    except Exception as e:
+        res['error'] = repr(e)
+        log.exception('Autoprueba')
+    log.info('Autoprueba: %s', res)
+    try:
+        with open(os.path.join(carpeta_programa(), RESULTADO_AUTOPRUEBA), 'w', encoding='utf-8') as f:
+            json.dump(res, f, ensure_ascii=False, indent=2)
+    except Exception:
+        log.exception('No se pudo guardar el resultado de la autoprueba')
+    autoprueba.ok = res['ok']
+    ventana.destroy()
+
+
+autoprueba.ok = False
 
 
 def iniciar():
@@ -128,14 +201,22 @@ def iniciar():
         version_pw = '?'
     logging.getLogger('cotizador').info('pywebview %s | HTML: %s (existe=%s)', version_pw,
                                         obtener_ruta_html(), os.path.exists(obtener_ruta_html()))
-    webview.create_window(
+    api = Api()
+    ventana = webview.create_window(
         title='Cotizador Notarial CDMX - Notaría 116',
         url=obtener_ruta_html(),
-        js_api=Api(),
+        js_api=api,
         width=1200,
         height=850,
         min_size=(800, 600)
     )
+    if AUTOPRUEBA:
+        # Si algo se traba, el programa no se queda abierto para siempre
+        reloj = threading.Timer(120, lambda: os._exit(2))
+        reloj.daemon = True
+        reloj.start()
+        webview.start(autoprueba, (ventana, api), debug=DEBUG)
+        sys.exit(0 if autoprueba.ok else 1)
     # --debug: permite abrir las herramientas de desarrollador (clic derecho > Inspeccionar)
     webview.start(debug=DEBUG)
 
