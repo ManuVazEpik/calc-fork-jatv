@@ -22,12 +22,28 @@ if not defined PYCMD (
     exit /b 1
 )
 echo Usando interprete: %PYCMD%
+%PYCMD% --version
+
+REM Python 3.9 o mas nuevo es obligatorio; se recomienda 3.12.
+%PYCMD% -c "import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)"
+if errorlevel 1 (
+    echo ERROR: Esta version de Python es muy antigua. Se necesita Python 3.9 o mas nuevo.
+    echo Instala Python 3.12 desde https://www.python.org/downloads/
+    pause
+    exit /b 1
+)
+%PYCMD% -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
+if errorlevel 1 (
+    echo AVISO: Python 3.9 ya no recibe actualizaciones. Funciona, pero se recomienda instalar Python 3.12.
+)
 echo.
 
 REM 1. Verificar/instalar dependencias
 echo [1/4] Verificando dependencias...
 %PYCMD% -m pip install --quiet --upgrade pip
-%PYCMD% -m pip install --quiet pyinstaller pywebview fpdf pypdf reportlab pdfplumber
+REM reportlab se fija en la serie 4: la 5.1.0 dice aceptar Python 3.9 pero al abrir exige 3.10
+REM ("reportlab requires 3.10+"). La serie 4 funciona de Python 3.7 a 3.13 y da los mismos PDF.
+%PYCMD% -m pip install --quiet pyinstaller pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber
 if errorlevel 1 (
     echo ERROR: No se pudieron instalar dependencias. Revisa tu conexion a internet.
     pause

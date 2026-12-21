@@ -16,7 +16,7 @@ Es **un solo programa, `Cotizador_Pro.exe`**, con una sola ventana y cuatro pest
 ## Cómo abrirlo sin compilar
 
 ```bat
-pip install pywebview fpdf pypdf reportlab pdfplumber
+pip install pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber
 cd cotizador-isai
 python app.py
 ```

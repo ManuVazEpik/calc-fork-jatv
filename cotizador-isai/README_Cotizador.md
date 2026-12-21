@@ -137,7 +137,7 @@ Si la página sale en blanco o *Generar Reportes* no hace nada, casi siempre fal
 
 Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y cuatro pestañas arriba: 🏛️ *Cotizador ISAI*, 📑 *Cotejos*, 📋 *Órdenes de trabajo* (la antigua Suite Notarial de `../suite-notarial`) y 🌐 *SRE*. El `.spec` incrusta también la plantilla `../sre/SRE-2022-084-006-A_plantilla.pdf`.
 
-1. Doble clic en `cotizador-isai\Compilar_Actualizacion.bat`. Instala las dependencias (`pyinstaller pywebview fpdf pypdf reportlab pdfplumber`), compila `Cotizador_Pro.spec` y copia `Membrete.pdf` y `Dias_Inhabiles.txt` de `..\suite-notarial` junto al `.exe`.
+1. Doble clic en `cotizador-isai\Compilar_Actualizacion.bat`. Revisa que Python sea 3.9 o más nuevo (se recomienda 3.12), instala las dependencias (`pyinstaller pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber`; reportlab se fija en la serie 4 porque la 5.1.0 se instala en Python 3.9 pero no abre), compila `Cotizador_Pro.spec` y copia `Membrete.pdf` y `Dias_Inhabiles.txt` de `..\suite-notarial` junto al `.exe`.
 2. Alternativa manual, desde `cotizador-isai`:
    ```cmd
    pyinstaller --clean --noconfirm Cotizador_Pro.spec
@@ -288,6 +288,7 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-21 | v8.3.1 | **Compilador:** fija `reportlab>=4,<5` y revisa la versión de Python. Con Python 3.9, pip instalaba reportlab 5.1.0, que se declara compatible pero exige 3.10 al abrir (*reportlab requires 3.10+*), y el programa no arrancaba. |
 | 2026-12-21 | v8.3 | **Formato SRE.** Nueva pestaña 🌐 *SRE* que llena el convenio de renuncia SRE-2022-084-006-A sobre la plantilla en blanco (`../sre/`), con `suite-notarial/sre_api.py` y `sre_core.py`. Ajuste automático del tamaño de letra, continuación de la sección V en la página 3, hojas de anexo adicionales, validación de campos obligatorios, predeterminados por computadora (lugar, domicilio y autorizados) y capturas guardadas para corregir. |
 | 2026-12-18 | v8.2 | **Cotejo dentro de la misma ventana.** Tres pestañas arriba: Cotizador ISAI, Cotejos y Órdenes de trabajo (sustituyen al botón que abría el Cotejador en otra ventana). Nuevo `suite-notarial/cotejo_api.py`, que la página llama vía pywebview y que usa sin cambios `cotejo_core.py` y `ot_core.py`. Se conservan todas las funciones de la versión Tkinter (nombre de usuario, carpetas maestras, descuento, desempaste, vista previa, abrir/imprimir, pasar la cotización a Órdenes, factura/RFC, descuento por orden, reexpedición, imprimir al finalizar). Se retiran `--cotejador` y la interfaz Tkinter (a `archivo/cotejador-tkinter/`). |
 | 2026-12-18 | v8.1 | **Porcentajes y cadenas.** Por operación: % que se adquiere con método del ISAI a elección (tarifa sobre el valor total × % o sobre el valor de la parte), % editable por concepto (derechos, avalúo, honorarios, erogaciones; 100 % por omisión) y adquirentes con su % para repartir el total. Casilla *🔗 Encadenar con la operación anterior*: las operaciones sobre el mismo inmueble salen en un solo reporte con total general. Nueva tabla *Operaciones en la cola* con botón *Quitar*. Al agregar se conservan los valores del inmueble. Verificación: con todo al 100 %, los 18 casos 2026 dan resultado idéntico; ISAI de la parte comprobado a mano. |
