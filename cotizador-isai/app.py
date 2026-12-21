@@ -2,12 +2,14 @@
 """
 COTIZADOR NOTARIAL 116 - Programa principal (un solo .exe, una sola ventana).
 
-Abre Cotizador_ISAI.html en pywebview. La página tiene tres pestañas:
+Abre Cotizador_ISAI.html en pywebview. La página tiene cuatro pestañas:
   - Cotizador ISAI (todo en JavaScript, dentro del HTML).
   - Cotejos y Órdenes de trabajo: la página llama a Python con
     window.pywebview.api.<método>(); los métodos están en
     suite-notarial/cotejo_api.py, que usa cotejo_core.py y ot_core.py
     para los cálculos y para crear los PDF.
+  - SRE: llenado del formato SRE-2022-084-006-A; métodos en
+    suite-notarial/sre_api.py, que usa sre_core.py y la plantilla de ../sre.
 """
 import os
 import sys
@@ -24,6 +26,7 @@ if not getattr(sys, 'frozen', False):
 
 import webview  # noqa: E402
 from cotejo_api import CotejoApi  # noqa: E402
+from sre_api import SreApi  # noqa: E402
 
 
 def obtener_ruta_html():
@@ -58,11 +61,25 @@ def elegir_pdfs():
     return list(r) if r else []
 
 
-class Api(CotejoApi):
-    """Lo que el HTML puede llamar con window.pywebview.api.<nombre>(): ver cotejo_api.py."""
+def elegir_json(carpeta_inicial=''):
+    """Diálogo nativo para abrir una captura guardada del formato SRE (.json)."""
+    v = _ventana()
+    if v is None:
+        return None
+    inicio = carpeta_inicial if carpeta_inicial and os.path.isdir(carpeta_inicial) else os.path.expanduser('~')
+    r = v.create_file_dialog(webview.OPEN_DIALOG, directory=inicio,
+                             file_types=('Captura SRE (*.json)',))
+    if not r:
+        return None
+    return r[0] if isinstance(r, (list, tuple)) else r
+
+
+class Api(CotejoApi, SreApi):
+    """Lo que el HTML puede llamar con window.pywebview.api.<nombre>(): ver cotejo_api.py y sre_api.py."""
 
     def __init__(self):
         super().__init__(elegir_carpeta=elegir_carpeta, elegir_pdfs=elegir_pdfs)
+        self._elegir_json = elegir_json
 
 
 def iniciar():

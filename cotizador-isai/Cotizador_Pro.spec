@@ -14,9 +14,10 @@ a = Analysis(
     binaries=[],
     datas=[
         ('Cotizador_ISAI.html', '.'),
+        ('../sre/SRE-2022-084-006-A_plantilla.pdf', 'sre'),   # plantilla en blanco del formato SRE
     ],
     # app.py agrega ../suite-notarial a la ruta en tiempo de ejecución: se declaran explícitamente
-    hiddenimports=['cotejo_api', 'cotejo_core', 'ot_core'],
+    hiddenimports=['cotejo_api', 'cotejo_core', 'ot_core', 'sre_api', 'sre_core'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

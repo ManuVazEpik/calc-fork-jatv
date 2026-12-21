@@ -10,3 +10,5 @@ dist/
 # Configuración local que genera cada programa (rutas de cada PC)
 config_ruta.txt
 OT_config.txt
+SRE_config.txt
+SRE_predeterminados.json

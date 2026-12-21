@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cotizador Notarial CDMX v8.2</title>
+    <title>Cotizador Notarial CDMX v8.3</title>
     <style>
         :root { --primary: #1976D2; --secondary: #2c3e50; --bg: #f4f7f6; --card-bg: #ffffff; --border: #dee2e6; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: #333; line-height: 1.6; margin: 0; padding: 20px; }
@@ -88,6 +88,9 @@
         .btn-sec { background: #546e7a; padding: 8px 14px; font-size: 14px; } .btn-sec:hover { background: #37474f; }
         .btn-morado { background: #6f42c1; } .btn-morado:hover { background: #59359a; }
         .ct-nota { font-size: 12px; color: #6c757d; }
+        .sre-texto { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; font-size: 14px; font-family: inherit; resize: vertical; }
+        #vista_sre h4 { color: var(--primary); }
+        #vista_sre input[type="date"] { width: 100%; padding: 9px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; font-size: 15px; }
         .btn-print { background-color: #dc3545; width: 100%; margin-top: 15px; font-size: 16px;} .btn-print:hover { background-color: #c82333; }
         
         /* DISEÑO PDF REPORTLAB */
@@ -117,13 +120,14 @@
 
 <div class="container">
     <div class="header no-print">
-        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.2</h2>
+        <h2>🏛️ Cotizador JATV CDMX 116 (PRO) v8.3</h2>
     </div>
 
     <div class="nav-principal no-print">
         <button class="nav-btn activa" data-vista="isai" onclick="mostrarVista('isai')">🏛️ Cotizador ISAI</button>
         <button class="nav-btn" data-vista="cotejo" onclick="mostrarVista('cotejo')">📑 Cotejos</button>
         <button class="nav-btn" data-vista="ordenes" onclick="mostrarVista('ordenes')">📋 Órdenes de trabajo</button>
+        <button class="nav-btn" data-vista="sre" onclick="mostrarVista('sre')">🌐 SRE</button>
     </div>
 
     <section id="vista_isai" class="vista activa">
@@ -309,6 +313,119 @@
                     <button class="btn btn-sec" onclick="otImprimirUltimas()">🖨️ Imprimir últimas generadas</button>
                 </div>
                 <div id="ot_resultado"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= PESTAÑA SRE ================= -->
+    <section id="vista_sre" class="vista no-print">
+        <div class="ct-aviso error" id="sre_sin_escritorio" style="display:none;">El formato SRE se llena y se guarda como PDF en su computadora, por eso solo funciona dentro del programa de escritorio (Cotizador_Pro.exe o <code>python app.py</code>), no en el navegador.</div>
+        <div id="sre_contenido" style="display:none;">
+            <div class="ct-aviso error" id="sre_sin_plantilla" style="display:none;">No se encontró la plantilla del formato (sre/SRE-2022-084-006-A_plantilla.pdf). Vuelva a compilar el programa.</div>
+            <div class="card">
+                <h3 style="margin-top:0;">🌐 Convenio de renuncia — SRE-2022-084-006-A (personas físicas)</h3>
+                <div class="ct-barra"><b>📁 Carpeta de formatos SRE:</b> <code id="sre_carpeta">—</code></div>
+                <div class="ct-barra">
+                    <button class="btn btn-sec" onclick="sreCarpeta('escritorio')">Usar Escritorio\Formatos SRE</button>
+                    <button class="btn btn-sec" onclick="sreCarpeta('elegir')">Cambiar carpeta…</button>
+                    <button class="btn btn-sec" onclick="sreAbrirCarpeta()">📂 Abrir carpeta del mes</button>
+                    <button class="btn btn-sec" onclick="sreCargar()">📂 Cargar captura anterior…</button>
+                    <button class="btn btn-sec" onclick="sreLimpiar()">🧹 Limpiar formato</button>
+                </div>
+                <p class="ct-nota">Los campos marcados con * son obligatorios según el instructivo. Lo que se escribe aquí se pasa a MAYÚSCULAS en el PDF (se puede desactivar abajo).</p>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">Encabezado</h4>
+                <div class="grid-3" style="margin-top:0;">
+                    <div class="form-group"><label>Fecha de solicitud *</label><input type="date" data-sre="fecha"></div>
+                    <div class="form-group"><label>Lugar de solicitud</label><input type="text" data-sre="lugar" placeholder="Ej. Ciudad de México"></div>
+                    <div class="form-group"><label>Fecha de publicación en el DOF</label><input type="date" data-sre="dof"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">I. Datos generales</h4>
+                <div class="grid-2">
+                    <div class="form-group"><label>Nombre *</label><input type="text" data-sre="nombre"></div>
+                    <div class="form-group"><label>Nacionalidad *</label><input type="text" data-sre="nacionalidad"></div>
+                    <div class="form-group"><label>Calidad migratoria *</label><input type="text" data-sre="calidad_migratoria" list="sre_calidades"></div>
+                    <div class="form-group"><label>Número de documento migratorio *</label><input type="text" data-sre="documento"></div>
+                </div>
+                <datalist id="sre_calidades"><option value="Residente permanente"><option value="Residente temporal"><option value="Visitante"></datalist>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">II. Domicilio para oír y recibir notificaciones <span class="ct-nota">(en México)</span></h4>
+                <div class="grid-2">
+                    <div class="form-group"><label>Calle *</label><input type="text" data-sre="dom_calle"></div>
+                    <div class="form-group"><label>Código postal *</label><input type="text" data-sre="dom_cp"></div>
+                    <div class="form-group"><label>Número exterior *</label><input type="text" data-sre="dom_num_ext"></div>
+                    <div class="form-group"><label>Estado *</label><input type="text" data-sre="dom_estado"></div>
+                    <div class="form-group"><label>Número interior</label><input type="text" data-sre="dom_num_int"></div>
+                    <div class="form-group"><label>Localidad (opcional)</label><input type="text" data-sre="dom_localidad"></div>
+                    <div class="form-group"><label>Colonia *</label><input type="text" data-sre="dom_colonia"></div>
+                    <div class="form-group"><label>Calle posterior (opcional)</label><input type="text" data-sre="dom_calle_posterior"></div>
+                    <div class="form-group"><label>Municipio o alcaldía *</label><input type="text" data-sre="dom_municipio"></div>
+                    <div class="form-group"><label>Entre qué calles (opcional)</label><input type="text" data-sre="dom_entre_calles"></div>
+                </div>
+                <div class="form-group"><label>Personas autorizadas para oír y recibir notificaciones y desahogar prevenciones</label>
+                    <textarea data-sre="autorizados" rows="4" class="sre-texto" placeholder="Nombres separados por comas"></textarea></div>
+                <button class="btn btn-sec" onclick="sreGuardarPredeterminados()">💾 Guardar lugar, domicilio y autorizados como predeterminados</button>
+                <span class="ct-nota">Se guardan en esta computadora y se llenan solos en cada formato nuevo.</span>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">III. Descripción y ubicación del inmueble</h4>
+                <div class="grid-2">
+                    <div class="form-group"><label>Calle *</label><input type="text" data-sre="inm_calle"></div>
+                    <div class="grid-2" style="gap:10px;">
+                        <div class="form-group"><label>Número exterior *</label><input type="text" data-sre="inm_num_ext"></div>
+                        <div class="form-group"><label>Número interior</label><input type="text" data-sre="inm_num_int"></div>
+                    </div>
+                    <div class="form-group"><label>Colonia (fraccionamiento, conjunto habitacional, población) *</label><input type="text" data-sre="inm_colonia"></div>
+                    <div class="form-group"><label>Municipio o alcaldía *</label><input type="text" data-sre="inm_municipio"></div>
+                    <div class="form-group"><label>Estado *</label><input type="text" data-sre="inm_estado"></div>
+                    <div class="form-group"><label>Código postal *</label><input type="text" data-sre="inm_cp"></div>
+                </div>
+                <div class="form-group"><label>Superficie del inmueble (en metros cuadrados) *</label><input type="text" data-sre="inm_superficie" placeholder="Ej. 52.02 m2"></div>
+                <div class="form-group"><label>Descripción del inmueble *</label><textarea data-sre="descripcion" rows="6" class="sre-texto"></textarea></div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">IV. Forma de adquisición y porcentaje *</h4>
+                <div class="ct-fila" style="margin-bottom:10px;">
+                    <div class="form-group"><label>Forma</label><select id="sre_forma_tipo"><option>Compraventa</option><option>Adjudicación</option><option>Donación</option><option>Herencia</option><option>Dación en pago</option></select></div>
+                    <div class="form-group" style="width:110px;"><label>Porcentaje</label><input type="number" id="sre_forma_pct" min="0" max="100" step="0.01" value="100"></div>
+                    <button class="btn btn-sec" onclick="sreArmarForma()">✍️ Escribir abajo</button>
+                </div>
+                <textarea data-sre="forma" rows="2" class="sre-texto" placeholder="Ej. Compraventa 100% (cien por ciento)"></textarea>
+                <p class="ct-nota">Si el inmueble lo adquieren dos personas, cada formato lleva su porcentaje (por ejemplo 50%).</p>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">V. Medidas, linderos y colindancias del inmueble *</h4>
+                <textarea data-sre="medidas" rows="10" class="sre-texto" placeholder="Un renglón por colindancia. Si no cabe en las páginas 2 y 3, pase el detalle al anexo."></textarea>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-top:0;">Anexo (hoja adicional) <span class="ct-nota">— opcional; se agregan las hojas necesarias</span></h4>
+                <div class="grid-2">
+                    <div class="form-group"><label>Superficie total</label><input type="text" data-sre="anx_superficie"></div>
+                    <div class="form-group"><label>Medidas del inmueble</label><input type="text" data-sre="anx_medidas"></div>
+                </div>
+                <div class="form-group"><label>Colindancias del inmueble</label><textarea data-sre="anx_colindancias" rows="8" class="sre-texto"></textarea></div>
+            </div>
+
+            <div class="card">
+                <div class="toggle-box">
+                    <label><input type="checkbox" id="sre_mayus" checked> Escribir en MAYÚSCULAS</label>
+                    <label><input type="checkbox" id="sre_instructivo" checked> Incluir la hoja del instructivo</label>
+                    <label>Hoja de anexo: <select id="sre_anexo" style="margin-left:8px; padding:4px;"><option value="auto">solo si tiene datos</option><option value="si">siempre</option><option value="no">nunca</option></select></label>
+                </div>
+                <div id="sre_errores"></div>
+                <button class="btn btn-calc" style="width:100%;" onclick="sreGenerar()">📄 Generar formato SRE (PDF)</button>
+                <div id="sre_resultado"></div>
             </div>
         </div>
     </section>
@@ -941,10 +1058,12 @@
     function mostrarVista(v) {
         document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('activa', b.dataset.vista === v));
         document.querySelectorAll('.vista').forEach(s => s.classList.toggle('activa', s.id === 'vista_' + v));
-        if (v !== 'isai') ctRefrescar();
+        if (v === 'sre') sreRefrescar();
+        else if (v !== 'isai') ctRefrescar();
     }
     window.addEventListener('pywebviewready', () => {
-        if (!document.getElementById('vista_isai').classList.contains('activa')) ctRefrescar();
+        if (document.getElementById('vista_sre').classList.contains('activa')) sreRefrescar();
+        else if (!document.getElementById('vista_isai').classList.contains('activa')) ctRefrescar();
     });
 
     function ctMostrarCapturaUsuario(nombre) {
@@ -1145,6 +1264,112 @@
         if (!r) return;
         if (!r.ok) { alert(r.error); return; }
         alert([r.enviados ? `${r.enviados} enviada(s) a la impresora predeterminada.` : '', r.abiertos ? `${r.abiertos} abierta(s) para imprimir manualmente (Ctrl+P).` : ''].filter(Boolean).join('\n') || 'No se pudo imprimir.');
+    }
+</script>
+<script>
+    // =====================================================================
+    // PESTAÑA SRE — llenado del formato SRE-2022-084-006-A.
+    // Python (suite-notarial/sre_api.py + sre_core.py) escribe los datos sobre la plantilla.
+    // =====================================================================
+    const SRE = { estado: null };
+    const sreCampos = () => Array.from(document.querySelectorAll('[data-sre]'));
+    function sreHoyISO() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+    function sreLeer() { const d = {}; sreCampos().forEach(el => d[el.dataset.sre] = el.value); return d; }
+    function sreEscribir(datos) { sreCampos().forEach(el => { if (datos[el.dataset.sre] !== undefined) el.value = datos[el.dataset.sre]; }); }
+    function sreOpciones() {
+        const a = document.getElementById('sre_anexo').value;
+        return { mayusculas: document.getElementById('sre_mayus').checked,
+                 instructivo: document.getElementById('sre_instructivo').checked,
+                 anexo: a === 'auto' ? 'auto' : a === 'si' };
+    }
+    async function sreRefrescar() {
+        const api = ctApi();
+        document.getElementById('sre_sin_escritorio').style.display = api ? 'none' : 'block';
+        document.getElementById('sre_contenido').style.display = api ? 'block' : 'none';
+        if (!api) return;
+        const e = await ctLlamar('sre_estado');
+        if (!e) return;
+        const primeraVez = !SRE.estado;
+        SRE.estado = e;
+        document.getElementById('sre_carpeta').textContent = e.carpeta || 'Sin configurar: elija una opción abajo';
+        document.getElementById('sre_sin_plantilla').style.display = e.plantilla_ok ? 'none' : 'block';
+        if (primeraVez) sreNuevo();
+    }
+    function sreNuevo() {
+        sreCampos().forEach(el => el.value = '');
+        sreEscribir((SRE.estado && SRE.estado.predeterminados) || {});
+        document.querySelector('[data-sre="fecha"]').value = sreHoyISO();
+        document.getElementById('sre_errores').innerHTML = '';
+        document.getElementById('sre_resultado').innerHTML = '';
+    }
+    function sreLimpiar() {
+        if (confirm('¿Borrar todo lo capturado en el formato? El lugar, el domicilio y los autorizados predeterminados se vuelven a poner.')) sreNuevo();
+    }
+    async function sreCarpeta(modo) {
+        const r = await ctLlamar('sre_configurar_carpeta', modo);
+        if (!r || r.cancelado) return;
+        if (!r.ok) { alert(r.error); return; }
+        sreRefrescar();
+    }
+    async function sreAbrirCarpeta() {
+        const r = await ctLlamar('sre_abrir_carpeta');
+        if (r && !r.ok) alert(r.error);
+    }
+    async function sreGuardarPredeterminados() {
+        const r = await ctLlamar('sre_guardar_predeterminados', sreLeer());
+        if (!r) return;
+        if (!r.ok) { alert(r.error); return; }
+        alert(`Listo: ${r.guardados} dato(s) guardados como predeterminados en esta computadora.`);
+        sreRefrescar();
+    }
+    function sreArmarForma() {
+        const tipo = document.getElementById('sre_forma_tipo').value;
+        const pct = parseFloat(document.getElementById('sre_forma_pct').value);
+        if (!(pct > 0 && pct <= 100)) { alert('El porcentaje debe ser mayor a 0 y hasta 100.'); return; }
+        document.querySelector('[data-sre="forma"]').value = `${tipo} ${pctTexto(pct)}`;
+    }
+    // 100 -> "100% (cien por ciento)"; 50.5 -> "50.5% (cincuenta punto cinco por ciento)"
+    function pctTexto(p) {
+        const U = ['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+        const D = {3:'treinta',4:'cuarenta',5:'cincuenta',6:'sesenta',7:'setenta',8:'ochenta',9:'noventa'};
+        const n = x => x === 100 ? 'cien' : x < 30 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? ' y ' + U[x % 10] : '');
+        const [ent, dec] = String(Math.round(p * 100) / 100).split('.');
+        let txt = n(parseInt(ent, 10));
+        if (dec) txt += ' punto ' + (dec.startsWith('0') ? 'cero ' + n(parseInt(dec, 10)) : n(parseInt(dec, 10)));
+        return `${String(Math.round(p * 100) / 100)}% (${txt} por ciento)`;
+    }
+    async function sreGenerar() {
+        const errDiv = document.getElementById('sre_errores'), resDiv = document.getElementById('sre_resultado');
+        errDiv.innerHTML = ''; resDiv.innerHTML = '<p class="ct-nota">Generando…</p>';
+        const r = await ctLlamar('sre_generar', sreLeer(), sreOpciones());
+        resDiv.innerHTML = '';
+        if (!r) return;
+        if (!r.ok) {
+            errDiv.innerHTML = `<div class="ct-aviso error"><b>No se generó el PDF:</b><ul style="margin:6px 0 0 0;">${(r.errores || [r.error]).map(e => `<li>${ctEsc(e)}</li>`).join('')}</ul></div>`;
+            errDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        const ruta = JSON.stringify(r.ruta).replace(/"/g, '&quot;');
+        resDiv.innerHTML = `<div class="ct-resultado"><b>✅ Formato generado</b> (${r.paginas} páginas)<br><span class="ct-nota">PDF guardado en:</span><br><code>${ctEsc(r.ruta)}</code>
+            <div class="ct-barra" style="margin-top:10px;">
+                <button class="btn btn-sec" onclick="ctAbrirPdf(${ruta})">📄 Abrir PDF</button>
+                <button class="btn btn-sec" onclick="ctImprimir([${ruta}])">🖨️ Imprimir</button>
+                <button class="btn btn-sec" onclick="sreAbrirCarpeta()">📂 Abrir carpeta</button>
+            </div>
+            <p class="ct-nota" style="margin-bottom:0;">Recuerde: el extranjero lo firma con tinta azul y se presenta en tamaño carta. La captura quedó guardada; con “Cargar captura anterior” se puede corregir y volver a generar.</p></div>`;
+    }
+    async function sreCargar() {
+        const r = await ctLlamar('sre_cargar_captura');
+        if (!r || r.cancelado) return;
+        if (!r.ok) { alert(r.error); return; }
+        sreCampos().forEach(el => el.value = '');
+        sreEscribir(r.datos);
+        const o = r.opciones || {};
+        if (o.mayusculas !== undefined) document.getElementById('sre_mayus').checked = !!o.mayusculas;
+        if (o.instructivo !== undefined) document.getElementById('sre_instructivo').checked = !!o.instructivo;
+        if (o.anexo !== undefined) document.getElementById('sre_anexo').value = o.anexo === 'auto' ? 'auto' : (o.anexo ? 'si' : 'no');
+        document.getElementById('sre_errores').innerHTML = '';
+        document.getElementById('sre_resultado').innerHTML = '<div class="ct-aviso">Captura cargada. Revise, corrija y vuelva a generar (se crea un PDF nuevo; el anterior no se borra).</div>';
     }
 </script>
 

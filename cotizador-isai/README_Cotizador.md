@@ -1,6 +1,6 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 8.2 (18 de diciembre de 2026)
+**Versión:** 8.3 (21 de diciembre de 2026)
 **Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
@@ -135,7 +135,7 @@ Si la página sale en blanco o *Generar Reportes* no hace nada, casi siempre fal
 
 ## 6. Compilar el `.exe`
 
-Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y tres pestañas arriba: 🏛️ *Cotizador ISAI*, 📑 *Cotejos* y 📋 *Órdenes de trabajo* (la antigua Suite Notarial de `../suite-notarial`).
+Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y cuatro pestañas arriba: 🏛️ *Cotizador ISAI*, 📑 *Cotejos*, 📋 *Órdenes de trabajo* (la antigua Suite Notarial de `../suite-notarial`) y 🌐 *SRE*. El `.spec` incrusta también la plantilla `../sre/SRE-2022-084-006-A_plantilla.pdf`.
 
 1. Doble clic en `cotizador-isai\Compilar_Actualizacion.bat`. Instala las dependencias (`pyinstaller pywebview fpdf pypdf reportlab pdfplumber`), compila `Cotizador_Pro.spec` y copia `Membrete.pdf` y `Dias_Inhabiles.txt` de `..\suite-notarial` junto al `.exe`.
 2. Alternativa manual, desde `cotizador-isai`:
@@ -144,7 +144,7 @@ Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y tres pestañas arr
    ```
    y luego copiar a mano `..\suite-notarial\Membrete.pdf` y `..\suite-notarial\Dias_Inhabiles.txt` a `dist\Cotizador_Pro\`.
 3. El programa queda en la **carpeta** `dist\Cotizador_Pro\` (modo carpeta, ya no un solo archivo): el cotejo necesita sus archivos editables junto al `.exe`. Se distribuye la carpeta completa.
-4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v8.2**, que el selector *📅 Tablas a aplicar* muestra la versión del día, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8 y en la pestaña 📑 *Cotejos* generar una cotización de prueba y pasarla a 📋 *Órdenes de trabajo*.
+4. **Verificar antes de distribuir:** abrir el `.exe`, confirmar que el encabezado dice **v8.3**, que el selector *📅 Tablas a aplicar* muestra la versión del día, que aparecen las dos pestañas y la casilla *Avalúo GDC*, reproducir un caso de cada tabla de la sección 8; en la pestaña 📑 *Cotejos* generar una cotización de prueba y pasarla a 📋 *Órdenes de trabajo*, y en 🌐 *SRE* generar un formato de prueba.
 
 **Regla de nombres (los tres deben coincidir letra por letra; Windows ignora mayúsculas pero no acentos):**
 
@@ -202,6 +202,15 @@ Al agregar una operación se conservan los valores del inmueble, para encadenar 
 2. Cada pestaña tiene su carpeta maestra: *Usar Escritorio\Cotizaciones* (o *Escritorio\Órdenes de trabajo*) o *Cambiar carpeta…* para elegir otra. Los PDF se guardan en subcarpetas por mes; *📂 Abrir carpeta del mes* la abre.
 3. **Cotejos:** marcar *Persona Moral* si aplican retenciones, escribir el descuento (0–100 %, sobre honorarios antes de IVA) y las unidades de desempaste. Agregar cada documento (COTEJO: páginas y tantos; EXPEDICIÓN: páginas y testimonios). El desglose con totales se actualiza solo; ✕ quita un renglón. *📄 Generar cotización (PDF)* crea el PDF y ofrece *Abrir*, *Imprimir*, *📋 Pasar a Órdenes de trabajo* y *Nueva cotización*.
 4. **Órdenes de trabajo:** los PDF llegan desde *Pasar a Órdenes de trabajo* o con *📎 Seleccionar PDF(s) de cotización…*. Por cada uno: compareciente, titular/otorgante, detalle, factura con RFC (obligatorio si se marca factura) y un descuento opcional sobre la cotización ya emitida. Opciones: *Tratar EXPEDICIÓN como REEXPEDICIÓN* e *Imprimir al finalizar*. *📋 Generar órdenes* crea los PDF membretados con fecha de entrega a 3 días hábiles; *🖨️ Imprimir últimas generadas* los vuelve a mandar a la impresora.
+
+**G. Formato SRE — Convenio de renuncia (SRE-2022-084-006-A)** (solo en el programa de escritorio)
+
+1. La primera vez: elegir la carpeta (*Usar Escritorio\Formatos SRE* o *Cambiar carpeta…*). Los PDF se guardan por mes.
+2. Llenar las secciones como en el formato: encabezado (la fecha de solicitud es la de hoy por omisión), I. datos generales, II. domicilio para notificaciones y personas autorizadas, III. inmueble, IV. forma de adquisición y porcentaje (*✍️ Escribir abajo* arma, por ejemplo, "Compraventa 50% (cincuenta por ciento)"), V. medidas y colindancias, y el anexo si hace falta.
+3. *💾 Guardar lugar, domicilio y autorizados como predeterminados*: quedan guardados en esa computadora y se llenan solos en cada formato nuevo.
+4. *📄 Generar formato SRE (PDF)* revisa los campos obligatorios y que cada texto quepa en su recuadro; si algo falla, lo lista arriba del botón. Al generar ofrece *Abrir*, *Imprimir* y *Abrir carpeta*.
+5. Cada formato guarda también su captura (`_capturas/`): *📂 Cargar captura anterior…* la recupera para corregir y generar un PDF nuevo.
+6. Opciones: escribir en MAYÚSCULAS (por omisión), incluir la hoja del instructivo, y la hoja de anexo solo si tiene datos, siempre o nunca.
 
 ---
 
@@ -279,6 +288,7 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-21 | v8.3 | **Formato SRE.** Nueva pestaña 🌐 *SRE* que llena el convenio de renuncia SRE-2022-084-006-A sobre la plantilla en blanco (`../sre/`), con `suite-notarial/sre_api.py` y `sre_core.py`. Ajuste automático del tamaño de letra, continuación de la sección V en la página 3, hojas de anexo adicionales, validación de campos obligatorios, predeterminados por computadora (lugar, domicilio y autorizados) y capturas guardadas para corregir. |
 | 2026-12-18 | v8.2 | **Cotejo dentro de la misma ventana.** Tres pestañas arriba: Cotizador ISAI, Cotejos y Órdenes de trabajo (sustituyen al botón que abría el Cotejador en otra ventana). Nuevo `suite-notarial/cotejo_api.py`, que la página llama vía pywebview y que usa sin cambios `cotejo_core.py` y `ot_core.py`. Se conservan todas las funciones de la versión Tkinter (nombre de usuario, carpetas maestras, descuento, desempaste, vista previa, abrir/imprimir, pasar la cotización a Órdenes, factura/RFC, descuento por orden, reexpedición, imprimir al finalizar). Se retiran `--cotejador` y la interfaz Tkinter (a `archivo/cotejador-tkinter/`). |
 | 2026-12-18 | v8.1 | **Porcentajes y cadenas.** Por operación: % que se adquiere con método del ISAI a elección (tarifa sobre el valor total × % o sobre el valor de la parte), % editable por concepto (derechos, avalúo, honorarios, erogaciones; 100 % por omisión) y adquirentes con su % para repartir el total. Casilla *🔗 Encadenar con la operación anterior*: las operaciones sobre el mismo inmueble salen en un solo reporte con total general. Nueva tabla *Operaciones en la cola* con botón *Quitar*. Al agregar se conservan los valores del inmueble. Verificación: con todo al 100 %, los 18 casos 2026 dan resultado idéntico; ISAI de la parte comprobado a mano. |
 | 2026-12-18 | v8.0 | **Tablas por vigencia.** `Calculos_2026.html` pasa a llamarse `Cotizador_ISAI.html`. Las tablas se guardan en `VERSIONES_TABLAS` con fechas `desde`/`hasta`: se conserva la versión `2026` y se agrega `2027-01` (tarifa ISAI 2027; Jornada Notarial 2027 con tramo nuevo de 10 % hasta $2,508,403.00; Programa de Sucesiones 2027; derechos RPP Tabla 1 de enero de 2027). Nuevo selector *📅 Tablas a aplicar* (elige solo la del día y avisa si está vencida o es futura), panel *📚 Consultar tablas* con los derechos de referencia 2027, y la versión aplicada se imprime en cada reporte. Verificación: los 18 casos de la sección 8.1 dan resultado idéntico con la versión 2026. |

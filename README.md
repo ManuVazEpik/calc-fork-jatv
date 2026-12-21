@@ -3,13 +3,14 @@
 Herramientas de escritorio para la Notaría 116 de la CDMX. Este repositorio es un fork de
 `jatovarv/Calculadora-2027-ISAI-CDMX-EDO-MEX-PERMISOS-S.R.E.`.
 
-Es **un solo programa, `Cotizador_Pro.exe`**, con una sola ventana y tres pestañas:
-🏛️ **Cotizador ISAI**, 📑 **Cotejos** y 📋 **Órdenes de trabajo**.
+Es **un solo programa, `Cotizador_Pro.exe`**, con una sola ventana y cuatro pestañas:
+🏛️ **Cotizador ISAI**, 📑 **Cotejos**, 📋 **Órdenes de trabajo** y 🌐 **SRE** (llenado del convenio de renuncia SRE-2022-084-006-A).
 
 | Carpeta | Qué contiene | Tecnología | Manual |
 |---|---|---|---|
 | `cotizador-isai/` | **Programa principal.** Cotizador de compraventas y adjudicaciones (ISAI, derechos del RPP, avalúo, honorarios, modo banco; tablas CDMX 2026 y 2027 por vigencia), más `app.py` (abre la ventana y conecta las pestañas de cotejo con Python), el `.spec` y el compilador. | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
 | `suite-notarial/` | **Motor del cotejo.** `cotejo_api.py` (lo que llaman las pestañas Cotejos y Órdenes), `cotejo_core.py` (tarifas, impuestos y PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles y PDF de la orden). Incluye `Membrete.pdf` y `Dias_Inhabiles.txt`. | Python (sin interfaz propia) | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
+| `sre/` | Plantilla en blanco del formato SRE-2022-084-006-A. La llena `suite-notarial/sre_core.py` (vía `sre_api.py`). | PDF | [`sre/LEEME.md`](sre/LEEME.md) |
 | `archivo/` | Versiones anteriores (v7.5), la interfaz Tkinter anterior del Cotejador (`cotejador-tkinter/`) y manuales obsoletos. No se usan ni se compilan. | — | — |
 
 ## Cómo abrirlo sin compilar
@@ -30,5 +31,5 @@ Doble clic en `cotizador-isai/Compilar_Actualizacion.bat`. El programa queda en 
 
 ## Archivos que no se suben
 
-`config_ruta.txt` y `OT_config.txt` se crean al elegir la carpeta de Cotizaciones y la de Órdenes en sus pestañas, con las carpetas de esa PC.
+`config_ruta.txt`, `OT_config.txt` y `SRE_config.txt` se crean al elegir la carpeta de cada pestaña, con las carpetas de esa PC; `SRE_predeterminados.json` guarda el lugar, el domicilio y los autorizados predeterminados del formato SRE.
 Por eso están en `.gitignore`, igual que `build/`, `dist/` y `__pycache__/`.
