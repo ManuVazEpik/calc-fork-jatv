@@ -1045,6 +1045,24 @@
     const CT = { estado: null, docs: [], filas: [], turnoPrevia: 0 };
 
     function ctApi() { return (window.pywebview && window.pywebview.api && window.pywebview.api.estado) ? window.pywebview.api : null; }
+    // La conexión con Python llega unos instantes después de cargar la página (evento pywebviewready).
+    // Se espera hasta 15 s antes de decidir que no hay programa de escritorio. Devuelve true/false.
+    async function ctEsperarApi(ms = 15000) {
+        const inicio = Date.now();
+        while (!ctApi() && Date.now() - inicio < ms) {
+            if (!window.pywebview && Date.now() - inicio > 2000) break;   // navegador normal: no esperar más
+            await new Promise(r => setTimeout(r, 250));
+        }
+        return !!ctApi();   // booleano: no devolver el objeto de la API desde una función async
+    }
+    // Texto del aviso cuando no hay conexión: distingue navegador de "programa sin conexión"
+    function ctTextoSinApi(textoNavegador) {
+        if (!window.pywebview) return textoNavegador;
+        const n = window.pywebview.api ? Object.keys(window.pywebview.api).length : 0;
+        return `El programa de escritorio está abierto, pero la página no logró conectarse con Python (funciones recibidas: ${n}). ` +
+               `Cierre y vuelva a abrir el programa. Si sigue igual, envíe el archivo <code>Cotizador_registro.log</code> que está junto a Cotizador_Pro.exe. ` +
+               `<button class="btn btn-sec" onclick="mostrarVista(document.querySelector('.nav-btn.activa').dataset.vista)">Reintentar</button>`;
+    }
     function ctEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function ctMx(n) { return '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
     function ctNombre(ruta) { return String(ruta).split(/[\\/]/).pop(); }
@@ -1074,8 +1092,12 @@
         if (vis) vis.focus();
     }
     async function ctRefrescar() {
-        const api = ctApi();
-        ['ct_sin_escritorio', 'ot_sin_escritorio'].forEach(id => document.getElementById(id).style.display = api ? 'none' : 'block');
+        const api = await ctEsperarApi();
+        ['ct_sin_escritorio', 'ot_sin_escritorio'].forEach(id => {
+            const el = document.getElementById(id);
+            el.style.display = api ? 'none' : 'block';
+            if (!api) el.innerHTML = ctTextoSinApi('Los cotejos y las órdenes de trabajo guardan PDF en su computadora, por eso solo funcionan dentro del programa de escritorio (Cotizador_Pro.exe o <code>python app.py</code>), no en el navegador.');
+        });
         if (!api) { document.querySelectorAll('.ct-usuario, .ct-contenido').forEach(el => el.style.display = 'none'); return; }
         const e = await ctLlamar('estado');
         if (!e) return;
@@ -1283,8 +1305,10 @@
                  anexo: a === 'auto' ? 'auto' : a === 'si' };
     }
     async function sreRefrescar() {
-        const api = ctApi();
-        document.getElementById('sre_sin_escritorio').style.display = api ? 'none' : 'block';
+        const api = await ctEsperarApi();
+        const aviso = document.getElementById('sre_sin_escritorio');
+        aviso.style.display = api ? 'none' : 'block';
+        if (!api) aviso.innerHTML = ctTextoSinApi('El formato SRE se llena y se guarda como PDF en su computadora, por eso solo funciona dentro del programa de escritorio (Cotizador_Pro.exe o <code>python app.py</code>), no en el navegador.');
         document.getElementById('sre_contenido').style.display = api ? 'block' : 'none';
         if (!api) return;
         const e = await ctLlamar('sre_estado');
