@@ -14,6 +14,8 @@ Es **un solo programa, `Cotizador_Pro.exe`**, con una sola ventana y cuatro pest
 | `pruebas/` | **Pruebas automáticas** del motor ISAI, cotejo, órdenes, SRE, la página completa y el `.exe` (`--autoprueba`). Doble clic en `Correr_Pruebas.bat`; en GitHub corren solas con cada cambio. | pytest + Playwright | [`pruebas/LEEME.md`](pruebas/LEEME.md) |
 | `archivo/` | Versiones anteriores (v7.5), la interfaz Tkinter anterior del Cotejador (`cotejador-tkinter/`) y manuales obsoletos. No se usan ni se compilan. | — | — |
 
+> ⚠️ **Por el momento el cotizador no se puede ejecutar desde el `.exe`, solamente desde el `.py`** (`python app.py`, como se indica abajo). Detalles y cambios de cada versión en [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md).
+
 ## Cómo abrirlo sin compilar
 
 ```bat

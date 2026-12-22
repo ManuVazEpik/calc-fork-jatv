@@ -1,9 +1,20 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 8.3 (21 de diciembre de 2026)
+**Versión:** 8.3.3 (21 de diciembre de 2026). Los cambios de cada versión están en la [sección 9](#9-historial-de-cambios).
 **Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
+
+> ⚠️ **Por el momento el cotizador no se puede ejecutar desde el `.exe`, solamente desde el `.py`.**
+> `Cotizador_Pro.exe` todavía no funciona correctamente, así que no se debe distribuir ni usar en la oficina hasta que se corrija y se quite este aviso. Mientras tanto, el programa se abre con `python app.py`:
+>
+> ```bat
+> pip install pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber
+> cd cotizador-isai
+> python app.py
+> ```
+>
+> Para revisar una PC: `python app.py --autoprueba` deja el resultado en `Cotizador_autoprueba.json` y el detalle en `Cotizador_registro.log`.
 
 **Propósito:** automatización exacta, matemática y legal, del cálculo de Impuesto sobre Adquisición de Inmuebles (ISAI), Derechos del Registro Público, avalúos, erogaciones, honorarios arancelarios y servicios complementarios bancarios para la Ciudad de México.
 
@@ -15,7 +26,7 @@
 |---|---|
 | `Cotizador_ISAI.html` | El núcleo. Contiene la interfaz (CSS), el bloque **0. PERFILES** (textos de cada pestaña), el bloque **1. TABLAS POR VIGENCIA** (todas las tablas de cada año, incluidas las anteriores), el motor matemático (`calcular()`), el lector CSV y la impresión a PDF. Se abre directamente en Chrome para pruebas o ediciones. |
 | `app.py` | El "puente": script de Python que levanta la ventana de Windows con pywebview y carga el HTML. La constante `HTML` al inicio del archivo es el único lugar donde se nombra el HTML; sirve tanto en modo prueba (`python app.py`) como dentro del `.exe`. También conecta las pestañas Cotejos y Órdenes de trabajo con `../suite-notarial/cotejo_api.py` (ver sección 6). No contiene validación de licencia (ver sección 11). |
-| `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y los módulos del cotejo empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** |
+| `Cotizador_Pro.exe` | Generado en `dist/Cotizador_Pro/`. Lleva Python, el HTML y los módulos del cotejo empaquetados; se distribuye la carpeta completa. **Editar el HTML sin recompilar no cambia nada en el programa instalado.** **Por ahora no se usa:** ver el aviso al inicio. |
 | `respaldo_v7.5/` | Carpeta sugerida para conservar `Calculos_2026.html` v7.5, `Adjudicacion.html`, `app2.py`, `Read_Me.txt` y `README_Adjudicacion.md`. Ya no se usan ni se compilan. |
 
 ---
@@ -134,6 +145,8 @@ Si la página sale en blanco o *Generar Reportes* no hace nada, casi siempre fal
 ---
 
 ## 6. Compilar el `.exe`
+
+> ⚠️ **Por ahora el `.exe` no se usa:** el cotizador solo se ejecuta desde el `.py` (`python app.py`). Esta sección queda para cuando se corrija el `.exe`.
 
 Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y cuatro pestañas arriba: 🏛️ *Cotizador ISAI*, 📑 *Cotejos*, 📋 *Órdenes de trabajo* (la antigua Suite Notarial de `../suite-notarial`) y 🌐 *SRE*. El `.spec` incrusta también la plantilla `../sre/SRE-2022-084-006-A_plantilla.pdf`.
 
@@ -290,8 +303,11 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 
 ## 9. Historial de cambios
 
+Cada renglón dice qué cambió en esa versión. El más reciente va arriba.
+
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-22 | README | **Aviso: solo desde el `.py`.** Por el momento el cotizador no se puede ejecutar desde `Cotizador_Pro.exe`, solamente con `python app.py`. Aviso al inicio de este README y en la sección 6; el programa y las tablas no cambian. |
 | 2026-12-21 | v8.3.3 | **Pruebas automáticas** (`pruebas/`): motor ISAI, cotejo, órdenes, SRE, la página completa y el `.exe` con `--autoprueba`; corren en GitHub con cada cambio (Windows con Python 3.9 y 3.12). Corrige el formato SRE con el anexo forzado y vacío (antes fallaba). |
 | 2026-12-21 | v8.3.2 | **Diagnóstico del `.exe`.** Registro `Cotizador_registro.log` junto al programa, opción `--debug`, espera de hasta 15 s a la conexión con Python y aviso que distingue navegador de "programa sin conexión". |
 | 2026-12-21 | v8.3.1 | **Compilador:** fija `reportlab>=4,<5` y revisa la versión de Python. Con Python 3.9, pip instalaba reportlab 5.1.0, que se declara compatible pero exige 3.10 al abrir (*reportlab requires 3.10+*), y el programa no arrancaba. |
@@ -299,6 +315,8 @@ Los honorarios de estos casos usan el Arancel 2026. Al cargar el Arancel 2027 ca
 | 2026-12-18 | v8.2 | **Cotejo dentro de la misma ventana.** Tres pestañas arriba: Cotizador ISAI, Cotejos y Órdenes de trabajo (sustituyen al botón que abría el Cotejador en otra ventana). Nuevo `suite-notarial/cotejo_api.py`, que la página llama vía pywebview y que usa sin cambios `cotejo_core.py` y `ot_core.py`. Se conservan todas las funciones de la versión Tkinter (nombre de usuario, carpetas maestras, descuento, desempaste, vista previa, abrir/imprimir, pasar la cotización a Órdenes, factura/RFC, descuento por orden, reexpedición, imprimir al finalizar). Se retiran `--cotejador` y la interfaz Tkinter (a `archivo/cotejador-tkinter/`). |
 | 2026-12-18 | v8.1 | **Porcentajes y cadenas.** Por operación: % que se adquiere con método del ISAI a elección (tarifa sobre el valor total × % o sobre el valor de la parte), % editable por concepto (derechos, avalúo, honorarios, erogaciones; 100 % por omisión) y adquirentes con su % para repartir el total. Casilla *🔗 Encadenar con la operación anterior*: las operaciones sobre el mismo inmueble salen en un solo reporte con total general. Nueva tabla *Operaciones en la cola* con botón *Quitar*. Al agregar se conservan los valores del inmueble. Verificación: con todo al 100 %, los 18 casos 2026 dan resultado idéntico; ISAI de la parte comprobado a mano. |
 | 2026-12-18 | v8.0 | **Tablas por vigencia.** `Calculos_2026.html` pasa a llamarse `Cotizador_ISAI.html`. Las tablas se guardan en `VERSIONES_TABLAS` con fechas `desde`/`hasta`: se conserva la versión `2026` y se agrega `2027-01` (tarifa ISAI 2027; Jornada Notarial 2027 con tramo nuevo de 10 % hasta $2,508,403.00; Programa de Sucesiones 2027; derechos RPP Tabla 1 de enero de 2027). Nuevo selector *📅 Tablas a aplicar* (elige solo la del día y avisa si está vencida o es futura), panel *📚 Consultar tablas* con los derechos de referencia 2027, y la versión aplicada se imprime en cada reporte. Verificación: los 18 casos de la sección 8.1 dan resultado idéntico con la versión 2026. |
+| 2026-12-17 | app.py | **El cotizador de ISAI pasa a ser el programa principal.** `app.py` tiene dos modos: sin argumentos abre el cotizador (pywebview) y con `--cotejador` abre la Suite de cotejos y órdenes (Tkinter); el botón *Cotejos y Órdenes de Trabajo* del HTML relanza el mismo programa en un proceso aparte. Un solo `Cotizador_Pro.spec` en modo carpeta y un solo `Compilar_Actualizacion.bat`; se retira `SuiteNotarial.spec`. (`--cotejador` se retiró después, en v8.2.) |
+| 2026-12-17 | Repositorio | **Carpetas por programa.** `cotizador-isai/` (cotizador y su manual), `suite-notarial/` (cotejo, recursos y compilador) y `archivo/` (respaldo v7.5 y manual anterior de cotejos). Se dejan de subir `config_ruta.txt` y `OT_config.txt` (rutas de otra PC), `build/`, `dist/` y `__pycache__/`. `Compilar_Actualizacion.bat` trabaja siempre desde su propia carpeta. |
 | 2026-10-30 | v7.6 | **Unificación.** `Calculos_2026.html` y `Adjudicacion.html` se funden en un solo archivo con pestañas 🏠 Compraventa / 📜 Adjudicación. Las reglas de cada trámite viven en el bloque `0. PERFILES` (`TABLA_COND`, `TOPE_SIN_AVALUO`, `tipoDefault`; `TOPE_CONDONACION` derivado); los valores fijos del cotizador base (`1706311.00`, `1396737.00`) pasan al perfil `compraventa`. Cada operación guarda su perfil al entrar a la cola, por lo que una corrida puede mezclar trámites. Verificación: 1,632 combinaciones de entrada (ambos perfiles × jornada × banco × avalúo banco × GDC) dan resultado idéntico a los dos archivos v7.5. Retirados: `Adjudicacion.html`, `app2.py`, `Cotizador_Adjudicacion.exe`, `Read_Me.txt`, `README_Adjudicacion.md` (este README los sustituye). |
 | 2026-10-30 | v7.6 | **Avalúo GDC.** Casilla 📐 *Avalúo GDC (2 al millar)*: el avalúo se calcula a 2 ‰ en lugar de 3 ‰; el resto de la lógica (cuándo se pide, IVA, $2,125.00, gating en banco) no cambia. La bandera se guarda por operación; columna opcional `gdc` en el CSV (se detecta antes que `avaluo`, para que un encabezado "Avaluo GDC" no active el avalúo en banco); la fila del PDF se marca "(GDC, 2 al millar)" cuando aplica. Verificación: 336 combinaciones sin GDC idénticas a v7.5. |
 | 2026-10-30 | app.py | Unificado a partir de `app2.py`: constante `HTML = 'Calculos_2026.html'`; corregido el modo prueba (el `app.py` anterior buscaba `Calculadora_CDMX_Pro.html` y solo funcionaba compilado); título de ventana "Cotizador Notarial CDMX - Notaría 116". `app2.py` retirado. Confirmado el nombre de la segunda firmante: "LIC. LAURA DETOSCANO FLORES" (sin inicial), como ya lo imprimía el código. |
