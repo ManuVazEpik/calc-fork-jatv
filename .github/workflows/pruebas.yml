@@ -48,8 +48,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r pruebas/requirements-pruebas.txt pyinstaller
-          if ("${{ matrix.herramientas }}" -ne "actuales") { python -m pip install ${{ matrix.herramientas }}.Split(" ") }
-          python -m pip show pyinstaller pyinstaller-hooks-contrib pywebview | Select-String "^(Name|Version)"
+      - name: Instalar las versiones viejas de PyInstaller (solo en ese caso)
+        if: matrix.herramientas != 'actuales'
+        run: python -m pip install ${{ matrix.herramientas }}
+      - name: Versiones usadas
+        run: python -m pip show pyinstaller pyinstaller-hooks-contrib pywebview
           python -m playwright install chromium
       - name: Pruebas (incluye abrir app.py con --autoprueba)
         working-directory: pruebas
