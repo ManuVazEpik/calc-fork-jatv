@@ -9,12 +9,12 @@ Es **un solo programa, `Cotizador_Pro.exe`**, con una sola ventana y cuatro pest
 | Carpeta | Qué contiene | Tecnología | Manual |
 |---|---|---|---|
 | `cotizador-isai/` | **Programa principal.** Cotizador de compraventas y adjudicaciones (ISAI, derechos del RPP, avalúo, honorarios, modo banco; tablas CDMX 2026 y 2027 por vigencia), más `app.py` (abre la ventana y conecta las pestañas de cotejo con Python), el `.spec` y el compilador. | HTML + JavaScript dentro de una ventana pywebview | [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md) |
-| `suite-notarial/` | **Motor del cotejo.** `cotejo_api.py` (lo que llaman las pestañas Cotejos y Órdenes), `cotejo_core.py` (tarifas, impuestos y PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles y PDF de la orden). Incluye `Membrete.pdf` y `Dias_Inhabiles.txt`. | Python (sin interfaz propia) | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
+| `suite-notarial/` | **Motor del cotejo.** `cotejo_api.py` (lo que llaman las pestañas Cotejos y Órdenes), `puente_http.py` (servidor local por el que la página llama a Python), `cotejo_core.py` (tarifas, impuestos y PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles y PDF de la orden). Incluye `Membrete.pdf` y `Dias_Inhabiles.txt`. | Python (sin interfaz propia) | [`README_Suite_Notarial.txt`](suite-notarial/README_Suite_Notarial.txt) |
 | `sre/` | Plantilla en blanco del formato SRE-2022-084-006-A. La llena `suite-notarial/sre_core.py` (vía `sre_api.py`). | PDF | [`sre/LEEME.md`](sre/LEEME.md) |
 | `pruebas/` | **Pruebas automáticas** del motor ISAI, cotejo, órdenes, SRE, la página completa y el `.exe` (`--autoprueba`). Doble clic en `Correr_Pruebas.bat`; en GitHub corren solas con cada cambio. | pytest + Playwright | [`pruebas/LEEME.md`](pruebas/LEEME.md) |
 | `archivo/` | Versiones anteriores (v7.5), la interfaz Tkinter anterior del Cotejador (`cotejador-tkinter/`) y manuales obsoletos. No se usan ni se compilan. | — | — |
 
-> ⚠️ **Por el momento el cotizador no se puede ejecutar desde el `.exe`, solamente desde el `.py`** (`python app.py`, como se indica abajo). Detalles y cambios de cada versión en [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md).
+> ⚠️ **Por el momento el cotizador no se puede ejecutar desde el `.exe`, solamente desde el `.py`** (`python app.py`, como se indica abajo). La v8.3.4 corrige la causa; el aviso se quita cuando el `.exe` recompilado pase su autoprueba en la oficina. Detalles y cambios de cada versión en [`README_Cotizador.md`](cotizador-isai/README_Cotizador.md).
 
 ## Cómo abrirlo sin compilar
 

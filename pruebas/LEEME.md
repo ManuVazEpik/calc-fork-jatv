@@ -25,7 +25,7 @@ navegador o ventana: `python -m pytest -m "not navegador and not programa"`.
 
 **En GitHub:** cada vez que se sube un cambio corren solas (pestaña *Actions* del repositorio,
 flujo *Pruebas*). En Windows además se compila `Cotizador_Pro.exe` y se prueba el `.exe` ya
-compilado, con Python 3.9 y 3.12. El programa compilado queda para descargar en *Artifacts*.
+compilado, con Python 3.9 y 3.12, y también con PyInstaller 6.9 (la versión con la que el `.exe` salía sin conexión). El programa compilado queda para descargar en *Artifacts*.
 
 ## Qué revisa cada archivo
 
@@ -35,8 +35,9 @@ compilado, con Python 3.9 y 3.12. El programa compilado queda para descargar en 
 | `test_cotejo.py` | Tarifas de cotejo y expedición, IVA y retenciones, descuento y desempaste, validaciones y el PDF de cotización. |
 | `test_ordenes.py` | Orden de trabajo a partir de un PDF de cotización real: datos en el PDF, descuento, reexpedición, validaciones e impresión. |
 | `test_sre.py` | Formato SRE: plantilla limpia, campos obligatorios, mayúsculas, autorizados, anexo en varias hojas, instructivo, capturas `.json` y predeterminados. |
+| `test_puente.py` | El puente local entre la página y Python: que responda, que rechace llamadas sin clave, de otro sitio o a funciones privadas, y que las pestañas funcionen sin `window.pywebview`. |
 | `test_interfaz.py` | La página como la usa la oficina: se escriben datos y se presionan botones en Cotizador ISAI, Cotejos → Órdenes y SRE, con la API de Python real conectada. |
-| `test_programa.py` | La ventana real: `app.py --autoprueba` y, si ya se compiló, `dist\Cotizador_Pro\Cotizador_Pro.exe --autoprueba`. Detecta si la página no logra conectarse con Python dentro del programa. |
+| `test_programa.py` | La ventana real: `app.py --autoprueba` y, si ya se compiló, `dist\Cotizador_Pro\Cotizador_Pro.exe --autoprueba`. Detecta si la página no logra conectarse con Python dentro del programa y si al `.exe` le falta `webview/js`. |
 
 ## `--autoprueba`
 

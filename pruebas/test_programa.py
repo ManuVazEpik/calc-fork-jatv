@@ -44,7 +44,7 @@ def correr(comando, carpeta_resultado):
 
 
 def revisar(codigo, datos):
-    assert not datos["faltan"], f"La página no recibió estas funciones de Python: {datos['faltan']}"
+    assert datos["puente_en_pagina"] is True, f"La página no usa el puente local: {datos}"
     assert datos["calculo_total"] == 266676.68, datos
     assert datos["estado_desde_pagina"] and datos["estado_desde_pagina"].get("plantilla_ok"), datos
     assert datos["ok"] and codigo == 0, datos
@@ -59,4 +59,7 @@ def test_app_py():
 @pytest.mark.skipif(not EXE.exists(), reason=f"No hay programa compilado en {EXE}")
 @pytest.mark.skipif(not hay_pantalla(), reason="Sin pantalla (en Linux use xvfb-run)")
 def test_exe_compilado():
+    # Sin webview/js pywebview no funciona dentro del .exe (pasaba con PyInstaller 6.9 y su
+    # pyinstaller-hooks-contrib de entonces): la receta .spec ahora la incluye siempre.
+    assert list(EXE.parent.rglob("webview/js/api.js")), "Al .exe le falta la carpeta webview/js de pywebview"
     revisar(*correr([str(EXE), "--autoprueba"], EXE.parent))

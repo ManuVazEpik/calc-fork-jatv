@@ -6,7 +6,17 @@
 # (Membrete.pdf, Dias_Inhabiles.txt, config_ruta.txt, OT_config.txt).
 # Compilar con Compilar_Actualizacion.bat (copia esos archivos al terminar).
 
+from PyInstaller.utils.hooks import collect_data_files
+
 COTEJADOR = '../suite-notarial'
+
+# pywebview necesita su carpeta webview/js (arma window.pywebview con esos archivos).
+# Algunas combinaciones de PyInstaller y pyinstaller-hooks-contrib NO la incluyen: el .exe
+# compila sin error pero las pestañas de Python no se conectan ("solo funcionan dentro del
+# programa de escritorio"). Por eso se incluye aquí explícitamente.
+DATOS_PYWEBVIEW = collect_data_files('webview', subdir='js')
+if not any(destino.replace('\\', '/').startswith('webview/js') for _, destino in DATOS_PYWEBVIEW):
+    raise SystemExit('No se encontró la carpeta webview/js de pywebview: reinstale con  pip install --upgrade pywebview')
 
 a = Analysis(
     ['app.py'],
@@ -15,9 +25,9 @@ a = Analysis(
     datas=[
         ('Cotizador_ISAI.html', '.'),
         ('../sre/SRE-2022-084-006-A_plantilla.pdf', 'sre'),   # plantilla en blanco del formato SRE
-    ],
+    ] + DATOS_PYWEBVIEW,
     # app.py agrega ../suite-notarial a la ruta en tiempo de ejecución: se declaran explícitamente
-    hiddenimports=['cotejo_api', 'cotejo_core', 'ot_core', 'sre_api', 'sre_core'],
+    hiddenimports=['cotejo_api', 'cotejo_core', 'ot_core', 'sre_api', 'sre_core', 'puente_http'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

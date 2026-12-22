@@ -1,11 +1,12 @@
 # 🏛️ Cotizador Notarial CDMX 116 — README
 
-**Versión:** 8.3.3 (21 de diciembre de 2026). Los cambios de cada versión están en la [sección 9](#9-historial-de-cambios).
+**Versión:** 8.3.4 (22 de diciembre de 2026). Los cambios de cada versión están en la [sección 9](#9-historial-de-cambios).
 **Archivo HTML:** `Cotizador_ISAI.html` (antes `Calculos_2026.html`) — Compraventa y Adjudicación en un solo archivo, con pestañas y **tablas por vigencia** (2026 y 2027).
 **Envoltorio de escritorio:** `app.py` (pywebview) → `Cotizador_Pro.exe` (PyInstaller).
 **Sustituye a:** `Read_Me.txt`, `README_Adjudicacion.md`, `Adjudicacion.html`, `app2.py` y `Cotizador_Adjudicacion.exe`.
 
 > ⚠️ **Por el momento el cotizador no se puede ejecutar desde el `.exe`, solamente desde el `.py`.**
+> **v8.3.4 corrige la causa** (al `.exe` le faltaba la carpeta `webview/js` de pywebview; ver la sección 6). Este aviso se quita cuando se compile de nuevo con `Compilar_Actualizacion.bat` en la oficina y su paso *[4/5] Probando el programa compilado* diga *Autoprueba correcta*.
 > `Cotizador_Pro.exe` todavía no funciona correctamente, así que no se debe distribuir ni usar en la oficina hasta que se corrija y se quite este aviso. Mientras tanto, el programa se abre con `python app.py`:
 >
 > ```bat
@@ -169,6 +170,11 @@ Un solo programa: `Cotizador_Pro.exe`, con una sola ventana y cuatro pestañas a
 
 Si el nombre del HTML cambia algún día, se cambia en esos tres lugares y en nada más.
 
+**Por qué el `.exe` no se conectaba con Python (corregido en v8.3.4).** pywebview arma el objeto `window.pywebview` de la página con los archivos de su carpeta `webview/js`. Con algunas combinaciones de PyInstaller y `pyinstaller-hooks-contrib` (por ejemplo PyInstaller 6.9 con hooks-contrib 2024.8) esa carpeta no se metía al `.exe`: compilaba sin error, pero `Cotizador_registro.log` decía `Cannot find JS directory … webview/js` y las pestañas mostraban "solo funcionan dentro del programa de escritorio". Con `python app.py` sí funcionaba porque ahí los archivos están en su lugar. Ahora:
+- `Cotizador_Pro.spec` incluye `webview/js` siempre, con cualquier versión;
+- `Compilar_Actualizacion.bat` actualiza PyInstaller, hooks-contrib y pywebview, y al final prueba solo el `.exe` (`--autoprueba`);
+- la página ya no depende de `window.pywebview`: `app.py` la abre desde su propio servidor local (`suite-notarial/puente_http.py`, solo en 127.0.0.1 y con una clave al azar por cada apertura) y las pestañas llaman a Python por ahí. pywebview queda solo para la ventana y los diálogos de Windows.
+
 **Si una pestaña dice que no hay conexión con Python.** El `.exe` escribe cada vez que se abre el archivo `Cotizador_registro.log` junto a `Cotizador_Pro.exe`: versión de Python y de pywebview, las funciones que se pasaron a la página y cualquier error. `Cotizador_Pro.exe --debug` (o `python app.py --debug`) además permite abrir las herramientas de desarrollador con clic derecho → *Inspeccionar*. Las pestañas esperan hasta 15 s a que llegue la conexión antes de mostrar el aviso, que distingue entre "abierto en el navegador" y "programa abierto sin conexión". `Cotizador_Pro.exe --autoprueba` abre la ventana, comprueba sola la conexión y un cálculo, deja el resultado en `Cotizador_autoprueba.json` y se cierra (ver [`pruebas/LEEME.md`](../pruebas/LEEME.md)).
 
 **Cómo se conectan las pestañas de cotejo.** El cotizador de ISAI es solo JavaScript. Las pestañas Cotejos y Órdenes de trabajo, en cambio, guardan PDF y leen archivos, así que llaman a Python con `window.pywebview.api.<método>()`. La clase `Api` de `app.py` hereda de `CotejoApi` (`../suite-notarial/cotejo_api.py`) y le pasa los diálogos nativos de pywebview para elegir carpetas y PDF. `cotejo_api.py` no hace cálculos propios: usa `cotejo_core.py` (tarifas, impuestos, PDF de cotización) y `ot_core.py` (lectura del PDF, días hábiles, PDF de la orden). Abierto en Chrome no hay pywebview, y esas dos pestañas solo muestran un aviso.
@@ -307,6 +313,7 @@ Cada renglón dice qué cambió en esa versión. El más reciente va arriba.
 
 | Fecha | Versión | Cambio |
 |---|---|---|
+| 2026-12-22 | v8.3.4 | **El `.exe` se conecta con Python.** Causa encontrada: al `.exe` le faltaba `webview/js` de pywebview con algunas versiones de PyInstaller. La receta `.spec` la incluye siempre, el `.bat` actualiza las herramientas y prueba el `.exe` al compilar, y las pestañas llaman a Python por un puente local propio (`puente_http.py`) que no depende de `window.pywebview`. Saltos de línea uniformes (`.gitattributes`). |
 | 2026-12-22 | README | **Aviso: solo desde el `.py`.** Por el momento el cotizador no se puede ejecutar desde `Cotizador_Pro.exe`, solamente con `python app.py`. Aviso al inicio de este README y en la sección 6; el programa y las tablas no cambian. |
 | 2026-12-21 | v8.3.3 | **Pruebas automáticas** (`pruebas/`): motor ISAI, cotejo, órdenes, SRE, la página completa y el `.exe` con `--autoprueba`; corren en GitHub con cada cambio (Windows con Python 3.9 y 3.12). Corrige el formato SRE con el anexo forzado y vacío (antes fallaba). |
 | 2026-12-21 | v8.3.2 | **Diagnóstico del `.exe`.** Registro `Cotizador_registro.log` junto al programa, opción `--debug`, espera de hasta 15 s a la conexión con Python y aviso que distingue navegador de "programa sin conexión". |

@@ -10,6 +10,10 @@ Abre Cotizador_ISAI.html en pywebview. La página tiene cuatro pestañas:
     para los cálculos y para crear los PDF.
   - SRE: llenado del formato SRE-2022-084-006-A; métodos en
     suite-notarial/sre_api.py, que usa sre_core.py y la plantilla de ../sre.
+
+La página se abre desde un servidor local propio (suite-notarial/puente_http.py) y llama
+a Python con fetch('/api/<método>'); no depende de window.pywebview. pywebview pone la
+ventana y los diálogos de Windows.
 """
 import logging
 import os
@@ -71,6 +75,7 @@ preparar_registro()
 
 import webview  # noqa: E402
 from cotejo_api import CotejoApi  # noqa: E402
+from puente_http import PuenteHttp, funciones_publicas  # noqa: E402
 from sre_api import SreApi  # noqa: E402
 
 
@@ -125,57 +130,45 @@ class Api(CotejoApi, SreApi):
     def __init__(self):
         super().__init__(elegir_carpeta=elegir_carpeta, elegir_pdfs=elegir_pdfs)
         self._elegir_json = elegir_json
-        funciones = funciones_para_pagina(self)
+        funciones = funciones_publicas(self)
         logging.getLogger('cotizador').info('Funciones para la página (%d): %s', len(funciones), ', '.join(funciones))
 
 
-def funciones_para_pagina(api):
-    """Los métodos públicos de la API: pywebview los pone en window.pywebview.api."""
-    return sorted(n for n in dir(api) if not n.startswith('_') and callable(getattr(api, n)))
-
-
 # JavaScript que se evalúa dentro de la ventana durante la autoprueba
-JS_FUNCIONES = ("(window.pywebview && window.pywebview.api) ? Object.keys(window.pywebview.api)"
-                ".filter(k => typeof window.pywebview.api[k] === 'function') : null")
+JS_PUENTE = "typeof CT_PUENTE !== 'undefined' && CT_PUENTE !== null && ctApi() === CT_PUENTE"
 # Caso de la sección 8 del README: compraventa 3,000,000 (catastral 1,000,000), sin jornada, tablas 2026
 JS_CALCULO = ("calcular({perfil:'compraventa', op:3000000, cad:1000000, jor:false, ban:false, cred:0,"
               " av_b:false, gdc:false, ver:'2026'}).total")
 TOTAL_ESPERADO = 266676.68
 
 
-def autoprueba(ventana, api, limite=60):
+def autoprueba(ventana, limite=60):
     """Corre en un hilo aparte mientras la ventana está abierta (webview.start(func=...))."""
     import json
     import time
     log = logging.getLogger('cotizador')
-    res = {'ok': False, 'esperadas': funciones_para_pagina(api), 'recibidas': None, 'faltan': None,
-           'calculo_total': None, 'estado_desde_pagina': None, 'error': None}
+    res = {'ok': False, 'puente_en_pagina': None, 'calculo_total': None,
+           'estado_desde_pagina': None, 'error': None}
     inicio = time.time()
     try:
         if not ventana.events.loaded.wait(limite):
             raise RuntimeError(f'La página no terminó de cargar en {limite} s')
         res['segundos_carga'] = round(time.time() - inicio, 1)
-        # La conexión con Python llega un poco después de cargar la página: se espera igual que la página
-        while time.time() - inicio < limite:
-            res['recibidas'] = ventana.evaluate_js(JS_FUNCIONES)
-            if res['recibidas'] and set(res['esperadas']) <= set(res['recibidas']):
-                break
-            time.sleep(0.25)
-        res['segundos_conexion'] = round(time.time() - inicio, 1)
-        res['faltan'] = sorted(set(res['esperadas']) - set(res['recibidas'] or []))
+        res['direccion'] = ventana.evaluate_js('location.origin + location.pathname')
+        res['puente_en_pagina'] = ventana.evaluate_js(JS_PUENTE)
         res['calculo_total'] = ventana.evaluate_js(JS_CALCULO)
-        # Una llamada real de la página a Python (la misma que hacen las pestañas al abrirse).
+        # Una llamada real de la página a Python, por el mismo camino que usan las pestañas.
         # La respuesta llega como promesa: se deja en una variable y se consulta hasta que aparece.
-        ventana.evaluate_js("window.__autoprueba = null; window.pywebview.api.sre_estado()"
+        ventana.evaluate_js("window.__autoprueba = null; ctApi().sre_estado()"
                             ".then(r => window.__autoprueba = r, e => window.__autoprueba = {error: String(e)})")
-        espera = time.time()
+        estado, espera = None, time.time()
         while time.time() - espera < 20:
             estado = ventana.evaluate_js('window.__autoprueba')
             if estado:
                 break
             time.sleep(0.25)
         res['estado_desde_pagina'] = estado
-        res['ok'] = (not res['faltan'] and res['calculo_total'] == TOTAL_ESPERADO
+        res['ok'] = (res['puente_en_pagina'] is True and res['calculo_total'] == TOTAL_ESPERADO
                      and bool(estado and estado.get('ok') and estado.get('plantilla_ok')))
     except Exception as e:
         res['error'] = repr(e)
@@ -193,6 +186,17 @@ def autoprueba(ventana, api, limite=60):
 autoprueba.ok = False
 
 
+def revisar_pywebview():
+    """Avisa en el registro si al .exe le falta la carpeta webview/js (mala compilación)."""
+    carpeta_js = os.path.join(os.path.dirname(os.path.abspath(webview.__file__)), 'js')
+    if not os.path.isfile(os.path.join(carpeta_js, 'api.js')):
+        logging.getLogger('cotizador').critical(
+            'Falta %s: el programa se compiló sin los archivos de pywebview. Vuelva a compilar con '
+            'Compilar_Actualizacion.bat (actualiza PyInstaller y pywebview).', carpeta_js)
+        return False
+    return True
+
+
 def iniciar():
     try:
         from importlib.metadata import version
@@ -201,11 +205,14 @@ def iniciar():
         version_pw = '?'
     logging.getLogger('cotizador').info('pywebview %s | HTML: %s (existe=%s)', version_pw,
                                         obtener_ruta_html(), os.path.exists(obtener_ruta_html()))
+    revisar_pywebview()
     api = Api()
+    # La página se sirve desde el puente local; las pestañas llaman a Python por ahí.
+    # No se pasa js_api: la página no usa window.pywebview.api.
+    puente = PuenteHttp(api, obtener_ruta_html())
     ventana = webview.create_window(
         title='Cotizador Notarial CDMX - Notaría 116',
-        url=obtener_ruta_html(),
-        js_api=api,
+        url=puente.iniciar(),
         width=1200,
         height=850,
         min_size=(800, 600)
@@ -215,7 +222,7 @@ def iniciar():
         reloj = threading.Timer(120, lambda: os._exit(2))
         reloj.daemon = True
         reloj.start()
-        webview.start(autoprueba, (ventana, api), debug=DEBUG)
+        webview.start(autoprueba, (ventana,), debug=DEBUG)
         sys.exit(0 if autoprueba.ok else 1)
     # --debug: permite abrir las herramientas de desarrollador (clic derecho > Inspeccionar)
     webview.start(debug=DEBUG)

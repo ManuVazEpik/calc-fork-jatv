@@ -39,11 +39,13 @@ if errorlevel 1 (
 echo.
 
 REM 1. Verificar/instalar dependencias
-echo [1/4] Verificando dependencias...
+echo [1/5] Verificando dependencias...
 %PYCMD% -m pip install --quiet --upgrade pip
 REM reportlab se fija en la serie 4: la 5.1.0 dice aceptar Python 3.9 pero al abrir exige 3.10
 REM ("reportlab requires 3.10+"). La serie 4 funciona de Python 3.7 a 3.13 y da los mismos PDF.
-%PYCMD% -m pip install --quiet pyinstaller pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber
+REM --upgrade: un PyInstaller o pyinstaller-hooks-contrib viejo puede dejar fuera del .exe la
+REM carpeta webview/js y entonces las pestanas Cotejos, Ordenes y SRE no se conectan con Python.
+%PYCMD% -m pip install --quiet --upgrade pyinstaller pyinstaller-hooks-contrib pywebview fpdf pypdf "reportlab>=4,<5" pdfplumber
 if errorlevel 1 (
     echo ERROR: No se pudieron instalar dependencias. Revisa tu conexion a internet.
     pause
@@ -51,7 +53,7 @@ if errorlevel 1 (
 )
 
 REM 2. Compilar usando el .spec (modo carpeta, con icono)
-echo [2/4] Compilando con PyInstaller (esto tarda 30-60 seg)...
+echo [2/5] Compilando con PyInstaller (esto tarda 30-60 seg)...
 %PYCMD% -m PyInstaller --clean --noconfirm Cotizador_Pro.spec
 if errorlevel 1 (
     echo ERROR: Fallo la compilacion. Revisa los mensajes de arriba.
@@ -60,12 +62,30 @@ if errorlevel 1 (
 )
 
 REM 3. Copiar archivos externos editables junto al .exe
-echo [3/4] Copiando Membrete.pdf y Dias_Inhabiles.txt...
+echo [3/5] Copiando Membrete.pdf y Dias_Inhabiles.txt...
 copy /Y "..\suite-notarial\Membrete.pdf" "dist\Cotizador_Pro\" >nul 2>&1
 copy /Y "..\suite-notarial\Dias_Inhabiles.txt" "dist\Cotizador_Pro\" >nul 2>&1
 
-REM 4. Limpiar temporales
-echo [4/4] Limpiando archivos temporales...
+REM 4. Revisar el programa compilado: abre la ventana un momento y comprueba que la pagina
+REM    se conecte con Python (Cotizador_Pro.exe --autoprueba). Resultado en Cotizador_autoprueba.json
+echo [4/5] Probando el programa compilado (la ventana se abre y se cierra sola)...
+if not exist "dist\Cotizador_Pro\_internal\webview\js\api.js" (
+    echo ERROR: Al programa compilado le falta la carpeta webview\js de pywebview.
+    echo Las pestanas Cotejos, Ordenes y SRE no funcionarian. Avisa a quien mantiene el programa.
+    pause
+    exit /b 1
+)
+start "" /wait "dist\Cotizador_Pro\Cotizador_Pro.exe" --autoprueba
+if errorlevel 1 (
+    echo ERROR: La autoprueba del programa compilado fallo.
+    echo Revisa dist\Cotizador_Pro\Cotizador_autoprueba.json y Cotizador_registro.log
+    pause
+    exit /b 1
+)
+echo Autoprueba correcta: la pagina se conecta con Python.
+
+REM 5. Limpiar temporales
+echo [5/5] Limpiando archivos temporales...
 rmdir /S /Q build >nul 2>&1
 
 echo.
