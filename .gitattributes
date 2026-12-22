@@ -1,0 +1,12 @@
+# Saltos de línea: en el repositorio se guardan como LF y cada PC los convierte a lo suyo.
+# Así Git en Windows no marca archivos como "cambiados" solo por los saltos de línea.
+* text=auto
+
+# Los .bat deben tener saltos de línea de Windows (CRLF) o cmd puede fallar.
+*.bat text eol=crlf
+
+# Archivos binarios: nunca se tocan
+*.pdf binary
+*.ico binary
+*.exe binary
+*.png binary
